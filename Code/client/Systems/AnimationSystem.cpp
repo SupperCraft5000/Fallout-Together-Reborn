@@ -28,6 +28,22 @@ void AnimationSystem::Update(World& aWorld, Actor* apActor, RemoteAnimationCompo
     const auto it = std::begin(actions);
     if (it != std::end(actions) && it->Tick <= aTick)
     {
+        // Check if animation graph is ready before attempting to play animations
+        if (!apActor->animationGraphHolder.IsReady())
+        {
+            // Animation graph not ready, keep the action in queue and try again later
+            return;
+        }
+        if (aAnimationComponent.ReplayCount > 0 && aAnimationComponent.ResetAnimationGraphForReplay)
+        {
+#if !defined(TP_FALLOUT4)
+            // Fallout 4 has no ported address for RevertAnimationGraphManager yet (next-gen id 2214541 takes an extra bool),
+            // the replay still runs without the reset.
+            apActor->animationGraphHolder.RevertAnimationGraphManager();
+#endif
+            aAnimationComponent.ResetAnimationGraphForReplay = false;
+        }
+
         const auto& first = *it;
 
         const auto actionId = first.ActionId;
@@ -51,6 +67,9 @@ void AnimationSystem::Update(World& aWorld, Actor* apActor, RemoteAnimationCompo
 
         const auto result = ActorMediator::Get()->ForceAction(&actionData);
 
+        if (aAnimationComponent.ReplayCount > 0)
+            aAnimationComponent.ReplayCount--;
+
         actions.pop_front();
     }
 }
@@ -64,6 +83,15 @@ void AnimationSystem::Clean(World& aWorld, const entt::entity aEntity) noexcept
 {
     if (aWorld.all_of<RemoteAnimationComponent>(aEntity))
         aWorld.remove<RemoteAnimationComponent>(aEntity);
+}
+
+void AnimationSystem::AddActionsForReplay(RemoteAnimationComponent& aAnimationComponent,
+                                          const ActionReplayChain& acReplay) noexcept
+{
+    aAnimationComponent.TimePoints.insert(aAnimationComponent.TimePoints.end(), acReplay.Actions.begin(),
+                                          acReplay.Actions.end());
+    aAnimationComponent.ReplayCount = acReplay.Actions.size();
+    aAnimationComponent.ResetAnimationGraphForReplay = acReplay.ResetAnimationGraph;
 }
 
 void AnimationSystem::AddAction(RemoteAnimationComponent& aAnimationComponent, const std::string& acActionDiff) noexcept

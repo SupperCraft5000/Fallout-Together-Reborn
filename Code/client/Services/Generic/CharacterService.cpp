@@ -13,6 +13,7 @@
 #include <Forms/TESNPC.h>
 #include <Forms/TESQuest.h>
 
+#include <BranchInfo.h>
 #include <Components.h>
 
 #include <Systems/InterpolationSystem.h>
@@ -201,6 +202,7 @@ void CharacterService::OnActorAdded(const ActorAddedEvent& acEvent) noexcept
         entity = m_world.create();
 
     m_world.emplace_or_replace<FormIdComponent>(entity, acEvent.FormId);
+    m_world.emplace_or_replace<EarlyAnimationBufferComponent>(entity);
 
     ProcessNewEntity(entity);
 }
@@ -220,6 +222,8 @@ void CharacterService::OnActorRemoved(const ActorRemovedEvent& acEvent) noexcept
 
     auto& formIdComponent = view.get<FormIdComponent>(cId);
     CancelServerAssignment(*entityIt, formIdComponent.Id);
+
+    m_world.remove<EarlyAnimationBufferComponent>(cId);
 
     if (m_world.all_of<FormIdComponent>(cId))
         m_world.remove<FormIdComponent>(cId);
@@ -299,6 +303,9 @@ void CharacterService::OnAssignCharacter(const AssignCharacterResponse& acMessag
     const auto cEntity = *itor;
 
     m_world.remove<WaitingForAssignmentComponent>(cEntity);
+#if (!IS_MASTER)
+    m_world.remove<ReplayedActionsDebugComponent>(cEntity);
+#endif
 
     const auto formIdComponent = m_world.try_get<FormIdComponent>(cEntity);
     if (!formIdComponent)
@@ -325,9 +332,18 @@ void CharacterService::OnAssignCharacter(const AssignCharacterResponse& acMessag
         spdlog::info("Received local actor, form id: {:X}", pActor->formID);
 
         m_world.emplace_or_replace<LocalComponent>(cEntity, acMessage.ServerId);
-        m_world.emplace_or_replace<LocalAnimationComponent>(cEntity);
+        auto& localAnimationComponent = m_world.emplace_or_replace<LocalAnimationComponent>(cEntity);
 
         pActor->GetExtension()->SetRemote(false);
+
+        if (auto* pEarlyAnimComponent = m_world.try_get<EarlyAnimationBufferComponent>(cEntity))
+        {
+            for (const auto& action : pEarlyAnimComponent->Actions)
+            {
+                localAnimationComponent.Append(action);
+            }
+        }
+        m_world.remove<EarlyAnimationBufferComponent>(cEntity);
     }
     else
     {
@@ -337,8 +353,14 @@ void CharacterService::OnAssignCharacter(const AssignCharacterResponse& acMessag
 
         pActor->GetExtension()->SetRemote(true);
 
+        m_world.remove<EarlyAnimationBufferComponent>(cEntity);
         InterpolationSystem::Setup(m_world, cEntity);
         AnimationSystem::Setup(m_world, cEntity);
+        AnimationSystem::AddActionsForReplay(m_world.get<RemoteAnimationComponent>(cEntity), acMessage.ActionsToReplay);
+
+#if (!IS_MASTER)
+        m_world.emplace_or_replace<ReplayedActionsDebugComponent>(cEntity, acMessage.ActionsToReplay);
+#endif
 
         pActor->SetActorValues(acMessage.AllActorValues);
         pActor->SetActorInventory(acMessage.CurrentInventory);
@@ -483,7 +505,12 @@ void CharacterService::OnCharacterSpawn(const CharacterSpawnRequest& acMessage) 
     m_world.emplace_or_replace<WaitingFor3D>(*entity, acMessage);
 
     auto& remoteAnimationComponent = m_world.get<RemoteAnimationComponent>(*entity);
-    remoteAnimationComponent.TimePoints.push_back(acMessage.LatestAction);
+
+    AnimationSystem::AddActionsForReplay(remoteAnimationComponent, acMessage.ActionsToReplay);
+
+#if (!IS_MASTER)
+    m_world.emplace_or_replace<ReplayedActionsDebugComponent>(*entity, acMessage.ActionsToReplay);
+#endif
 }
 
 void CharacterService::OnRemoteSpawnDataReceived(const NotifySpawnData& acMessage) noexcept
@@ -563,7 +590,6 @@ void CharacterService::OnReferencesMoveRequest(const ServerReferencesMoveRequest
 void CharacterService::OnActionEvent(const ActionEvent& acActionEvent) const noexcept
 {
     auto view = m_world.view<LocalAnimationComponent, FormIdComponent>();
-
     const auto itor = std::find_if(std::begin(view), std::end(view), [id = acActionEvent.ActorId, view](entt::entity entity) { return view.get<FormIdComponent>(entity).Id == id; });
 
     if (itor != std::end(view))
@@ -571,6 +597,18 @@ void CharacterService::OnActionEvent(const ActionEvent& acActionEvent) const noe
         auto& localComponent = view.get<LocalAnimationComponent>(*itor);
 
         localComponent.Append(acActionEvent);
+    }
+    else if (m_transport.IsOnline())
+    {
+        // A `LocalAnimationComponent` is not attached yet, but the actor already exists and is running animations
+
+        auto view = m_world.view<FormIdComponent, EarlyAnimationBufferComponent>();
+        const auto itor = std::find_if(std::begin(view), std::end(view), [id = acActionEvent.ActorId, view](entt::entity entity) { return view.get<FormIdComponent>(entity).Id == id; });
+
+        if (itor != std::end(view))
+        {
+            view.get<EarlyAnimationBufferComponent>(*itor).Actions.push_back(acActionEvent);
+        }
     }
 }
 
@@ -654,6 +692,8 @@ void CharacterService::OnNotifyRespawn(const NotifyRespawn& acMessage) const noe
 
     auto& formIdComponent = view.get<FormIdComponent>(cId);
     CancelServerAssignment(*entityIt, formIdComponent.Id);
+
+    m_world.remove<EarlyAnimationBufferComponent>(cId);
 
     if (m_world.all_of<FormIdComponent>(cId))
         m_world.remove<FormIdComponent>(cId);
@@ -1533,9 +1573,16 @@ void CharacterService::RunRemoteUpdates() noexcept
         if (!pActor || !pActor->GetNiNode())
             continue;
 
+        // By now, the actor has materialized in the world and is ready for further setup
+
         pActor->SetActorInventory(waitingFor3D.SpawnRequest.InventoryContent);
         pActor->SetFactions(waitingFor3D.SpawnRequest.FactionsContent);
-        pActor->LoadAnimationVariables(waitingFor3D.SpawnRequest.LatestAction.Variables);
+
+        if (!waitingFor3D.SpawnRequest.ActionsToReplay.Actions.empty())
+        {
+            pActor->LoadAnimationVariables(waitingFor3D.SpawnRequest.ActionsToReplay.Actions[0].Variables);
+        }
+
         m_weaponDrawUpdates[pActor->formID] = {waitingFor3D.SpawnRequest.IsWeaponDrawn};
 
         if (pActor->IsDead() != waitingFor3D.SpawnRequest.IsDead)
