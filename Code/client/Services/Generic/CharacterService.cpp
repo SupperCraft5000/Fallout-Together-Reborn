@@ -36,7 +36,6 @@
 #include <Events/PartyJoinedEvent.h>
 
 #include <Structs/ActionEvent.h>
-#include <Messages/CancelAssignmentRequest.h>
 #include <Messages/AssignCharacterRequest.h>
 #include <Messages/AssignCharacterResponse.h>
 #include <Messages/ServerReferencesMoveRequest.h>
@@ -45,7 +44,6 @@
 #include <Messages/RequestFactionsChanges.h>
 #include <Messages/NotifyFactionsChanges.h>
 #include <Messages/NotifyRemoveCharacter.h>
-#include <Messages/NotifySpawnData.h>
 #include <Messages/RequestOwnershipTransfer.h>
 #include <Messages/NotifyOwnershipTransfer.h>
 #include <Messages/RequestOwnershipClaim.h>
@@ -62,7 +60,6 @@
 #include <Messages/SubtitleRequest.h>
 #include <Messages/NotifySubtitle.h>
 #include <Messages/NotifyActorTeleport.h>
-#include <Messages/NotifyRelinquishControl.h>
 
 #include <World.h>
 #include <Games/TES.h>
@@ -87,7 +84,6 @@ CharacterService::CharacterService(World& aWorld, entt::dispatcher& aDispatcher,
     m_factionsConnection = m_dispatcher.sink<NotifyFactionsChanges>().connect<&CharacterService::OnFactionsChanges>(this);
     m_ownershipTransferConnection = m_dispatcher.sink<NotifyOwnershipTransfer>().connect<&CharacterService::OnOwnershipTransfer>(this);
     m_removeCharacterConnection = m_dispatcher.sink<NotifyRemoveCharacter>().connect<&CharacterService::OnRemoveCharacter>(this);
-    m_remoteSpawnDataReceivedConnection = m_dispatcher.sink<NotifySpawnData>().connect<&CharacterService::OnRemoteSpawnDataReceived>(this);
 
     m_mountConnection = m_dispatcher.sink<MountEvent>().connect<&CharacterService::OnMountEvent>(this);
     m_notifyMountConnection = m_dispatcher.sink<NotifyMount>().connect<&CharacterService::OnNotifyMount>(this);
@@ -109,8 +105,6 @@ CharacterService::CharacterService(World& aWorld, entt::dispatcher& aDispatcher,
 
     m_actorTeleportConnection = m_dispatcher.sink<NotifyActorTeleport>().connect<&CharacterService::OnNotifyActorTeleport>(this);
 
-    m_relinquishConnection = m_dispatcher.sink<NotifyRelinquishControl>().connect<&CharacterService::OnNotifyRelinquishControl>(this);
-
     m_partyJoinedConnection = aDispatcher.sink<PartyJoinedEvent>().connect<&CharacterService::OnPartyJoinedEvent>(this);
 }
 
@@ -119,44 +113,119 @@ void CharacterService::DeleteRemoteEntityComponents(entt::entity aEntity) const 
     m_world.remove<FaceGenComponent, InterpolationComponent, RemoteAnimationComponent, RemoteComponent, CacheComponent, WaitingFor3D, PlayerComponent>(aEntity);
 }
 
-bool CharacterService::TakeOwnership(const uint32_t acFormId, const uint32_t acServerId, const entt::entity acEntity) const noexcept
+std::optional<entt::entity> CharacterService::FindEntityByServerId(const uint32_t aServerId) const noexcept
 {
-    Actor* pActor = Cast<Actor>(TESForm::GetById(acFormId));
+    const auto localView = m_world.view<LocalComponent>();
+    const auto localIt = std::find_if(localView.begin(), localView.end(), [localView, aServerId](const entt::entity aEntity) { return localView.get<LocalComponent>(aEntity).Id == aServerId; });
+    if (localIt != localView.end())
+        return *localIt;
+
+    const auto remoteView = m_world.view<RemoteComponent>();
+    const auto remoteIt = std::find_if(remoteView.begin(), remoteView.end(), [remoteView, aServerId](const entt::entity aEntity) { return remoteView.get<RemoteComponent>(aEntity).Id == aServerId; });
+    if (remoteIt != remoteView.end())
+        return *remoteIt;
+
+    return std::nullopt;
+}
+
+void CharacterService::DeclineOwnership(const uint32_t aServerId, const uint32_t aOwnershipEpoch) const noexcept
+{
+    RequestOwnershipTransfer request{};
+    request.ServerId = aServerId;
+    request.OwnershipEpoch = aOwnershipEpoch;
+    m_transport.Send(request);
+
+    spdlog::info("ownership_declined server_id={:X} epoch={}", aServerId, aOwnershipEpoch);
+}
+
+void CharacterService::ReconcileActorData(const entt::entity aEntity, Actor* apActor, const uint32_t aServerId, const uint32_t aOwnershipEpoch, const ActorData& acActorData, const bool aApplyInventory, const bool aIsLocalOwner) noexcept
+{
+    if (auto* pWaitingFor3D = m_world.try_get<WaitingFor3D>(aEntity))
+    {
+        pWaitingFor3D->SpawnRequest.InitialActorValues = acActorData.InitialActorValues;
+        pWaitingFor3D->SpawnRequest.InventoryContent = acActorData.InitialInventory;
+        pWaitingFor3D->SpawnRequest.IsDead = acActorData.IsDead;
+        pWaitingFor3D->SpawnRequest.IsWeaponDrawn = acActorData.IsWeaponDrawn;
+        pWaitingFor3D->SpawnRequest.OwnershipEpoch = aOwnershipEpoch;
+    }
+
+    if (!apActor)
+    {
+        spdlog::info("ownership_reconcile server_id={:X} epoch={} result=deferred_no_actor", aServerId, aOwnershipEpoch);
+        return;
+    }
+
+    apActor->SetActorValues(acActorData.InitialActorValues);
+
+    bool inventoryChanged = false;
+    if (aApplyInventory)
+    {
+        const Inventory currentInventory = apActor->GetActorInventory();
+        inventoryChanged = currentInventory.Entries != acActorData.InitialInventory.Entries || currentInventory.CurrentMagicEquipment != acActorData.InitialInventory.CurrentMagicEquipment;
+        if (inventoryChanged)
+            apActor->SetActorInventory(acActorData.InitialInventory);
+    }
+
+    if (apActor->IsDead() != acActorData.IsDead)
+        acActorData.IsDead ? apActor->Kill() : apActor->Respawn();
+
+    const char* pWeaponState = "queued_remote";
+    if (aIsLocalOwner)
+    {
+        // A remote draw correction may still be queued when an ownership grant arrives.
+        m_weaponDrawUpdates.erase(apActor->formID);
+
+        if (apActor->actorState.IsWeaponDrawn() != acActorData.IsWeaponDrawn)
+        {
+            apActor->SetWeaponDrawnEx(acActorData.IsWeaponDrawn);
+            pWeaponState = "corrected_local";
+        }
+        else
+            pWeaponState = "unchanged_local";
+    }
+    else
+        m_weaponDrawUpdates[apActor->formID] = {acActorData.IsWeaponDrawn};
+
+    spdlog::info(
+        "ownership_reconcile server_id={:X} epoch={} inventory={} weapon={} state=applied", aServerId, aOwnershipEpoch, aApplyInventory ? (inventoryChanged ? "replaced" : "unchanged") : "deferred", pWeaponState);
+}
+
+bool CharacterService::RequestOwnership(const uint32_t aFormId, const uint32_t aServerId, const entt::entity aEntity) const noexcept
+{
+    Actor* pActor = Cast<Actor>(TESForm::GetById(aFormId));
     if (!pActor)
     {
-        spdlog::error("Cannot find actor to take control over, form id: {:X}, server id: {:X}", acFormId, acServerId);
+        spdlog::error("Cannot request control over missing actor, form id: {:X}, server id: {:X}", aFormId, aServerId);
         return false;
     }
 
     ActorExtension* pExtension = pActor->GetExtension();
     if (pExtension->IsRemotePlayer())
     {
-        spdlog::error("Cannot take control over remote player actor, form id: {:X}, server id: {:X}", acFormId, acServerId);
+        spdlog::error("Cannot request control over remote player actor, form id: {:X}, server id: {:X}", aFormId, aServerId);
         return false;
     }
 
 #if TP_SKYRIM64
     if (pActor->IsPlayerSummon())
     {
-        spdlog::error("Cannot take control over remote player summon, form id: {:X}, server id: {:X}", acFormId, acServerId);
+        spdlog::error("Cannot request control over remote player summon, form id: {:X}, server id: {:X}", aFormId, aServerId);
         return false;
     }
 #endif
 
-    pExtension->SetRemote(false);
-
-    // TODO(cosideci): this should be done differently.
-    // Send an ownership claim request, and have the server broadcast the result.
-    // Only then should components be added or removed.
-    m_world.emplace_or_replace<LocalComponent>(acEntity, acServerId);
-    m_world.emplace_or_replace<LocalAnimationComponent>(acEntity);
-    DeleteRemoteEntityComponents(acEntity);
+    const auto* pRemoteComponent = m_world.try_get<RemoteComponent>(aEntity);
+    if (!pRemoteComponent || pRemoteComponent->Id != aServerId || pRemoteComponent->OwnershipEpoch == 0)
+        return false;
 
     RequestOwnershipClaim request;
-    request.ServerId = acServerId;
-    request.NewActorData = BuildActorData(pActor);
+    request.ServerId = aServerId;
+    request.ExpectedOwnershipEpoch = pRemoteComponent->OwnershipEpoch;
 
-    m_transport.Send(request);
+    if (!m_transport.Send(request))
+        return false;
+
+    spdlog::info("ownership_claim_requested server_id={:X} form_id={:X} expected_epoch={}", aServerId, aFormId, request.ExpectedOwnershipEpoch);
 
     return true;
 }
@@ -301,23 +370,51 @@ void CharacterService::OnAssignCharacter(const AssignCharacterResponse& acMessag
     }
 
     const auto cEntity = *itor;
+    const bool isCancelled = view.get<WaitingForAssignmentComponent>(cEntity).Cancelled;
 
     m_world.remove<WaitingForAssignmentComponent>(cEntity);
 #if (!IS_MASTER)
     m_world.remove<ReplayedActionsDebugComponent>(cEntity);
 #endif
 
+    if (isCancelled)
+    {
+        if (acMessage.Owner)
+            DeclineOwnership(acMessage.ServerId, acMessage.OwnershipEpoch);
+
+        if (m_world.valid(cEntity))
+            m_world.destroy(cEntity);
+
+        spdlog::info("assignment_cleanup cookie={:X} server_id={:X} owner={} epoch={}", acMessage.Cookie, acMessage.ServerId, acMessage.Owner, acMessage.OwnershipEpoch);
+        return;
+    }
+
+    if (acMessage.OwnershipEpoch == 0)
+    {
+        spdlog::error("assignment_rejected reason=unassigned_epoch cookie={:X} server_id={:X}", acMessage.Cookie, acMessage.ServerId);
+        return;
+    }
+
     const auto formIdComponent = m_world.try_get<FormIdComponent>(cEntity);
     if (!formIdComponent)
     {
-        spdlog::error(__FUNCTION__ ": form id component doesn't exist, cookie: {:X}", acMessage.Cookie);
+        if (acMessage.Owner)
+            DeclineOwnership(acMessage.ServerId, acMessage.OwnershipEpoch);
+
+        if (m_world.valid(cEntity))
+            m_world.destroy(cEntity);
+
+        spdlog::info("assignment_cleanup reason=form_missing cookie={:X} server_id={:X} owner={} epoch={}", acMessage.Cookie, acMessage.ServerId, acMessage.Owner, acMessage.OwnershipEpoch);
         return;
     }
 
     Actor* pActor = Cast<Actor>(TESForm::GetById(formIdComponent->Id));
     if (!pActor)
     {
-        spdlog::error(__FUNCTION__ ": actor not found, form id: {:X}", formIdComponent->Id);
+        if (acMessage.Owner)
+            DeclineOwnership(acMessage.ServerId, acMessage.OwnershipEpoch);
+
+        spdlog::info("assignment_cleanup reason=actor_missing cookie={:X} server_id={:X} form_id={:X} owner={} epoch={}", acMessage.Cookie, acMessage.ServerId, formIdComponent->Id, acMessage.Owner, acMessage.OwnershipEpoch);
         m_world.destroy(cEntity);
         return;
     }
@@ -327,14 +424,20 @@ void CharacterService::OnAssignCharacter(const AssignCharacterResponse& acMessag
     if (acMessage.PlayerId != 0)
         m_world.emplace_or_replace<PlayerComponent>(cEntity, acMessage.PlayerId);
 
+    ActorData actorData{};
+    actorData.InitialActorValues = acMessage.AllActorValues;
+    actorData.InitialInventory = acMessage.CurrentInventory;
+    actorData.IsDead = acMessage.IsDead;
+    actorData.IsWeaponDrawn = acMessage.IsWeaponDrawn;
+
     if (acMessage.Owner)
     {
         spdlog::info("Received local actor, form id: {:X}", pActor->formID);
 
-        m_world.emplace_or_replace<LocalComponent>(cEntity, acMessage.ServerId);
-        auto& localAnimationComponent = m_world.emplace_or_replace<LocalAnimationComponent>(cEntity);
+        pActor->GetExtension()->SetRemote(true);
+        ReconcileActorData(cEntity, pActor, acMessage.ServerId, acMessage.OwnershipEpoch, actorData, true, true);
 
-        pActor->GetExtension()->SetRemote(false);
+        auto& localAnimationComponent = m_world.emplace_or_replace<LocalAnimationComponent>(cEntity);
 
         if (auto* pEarlyAnimComponent = m_world.try_get<EarlyAnimationBufferComponent>(cEntity))
         {
@@ -344,12 +447,17 @@ void CharacterService::OnAssignCharacter(const AssignCharacterResponse& acMessag
             }
         }
         m_world.remove<EarlyAnimationBufferComponent>(cEntity);
+
+        auto& localComponent = m_world.emplace_or_replace<LocalComponent>(cEntity, acMessage.ServerId, acMessage.OwnershipEpoch);
+        localComponent.IsDead = acMessage.IsDead;
+        localComponent.IsWeaponDrawn = acMessage.IsWeaponDrawn;
+        pActor->GetExtension()->SetRemote(false);
     }
     else
     {
         spdlog::info("Received remote actor, form id: {:X}, isweapondrawn: {}", pActor->formID, acMessage.IsWeaponDrawn);
 
-        m_world.emplace_or_replace<RemoteComponent>(cEntity, acMessage.ServerId, formIdComponent->Id);
+        m_world.emplace_or_replace<RemoteComponent>(cEntity, acMessage.ServerId, formIdComponent->Id, acMessage.OwnershipEpoch);
 
         pActor->GetExtension()->SetRemote(true);
 
@@ -362,13 +470,7 @@ void CharacterService::OnAssignCharacter(const AssignCharacterResponse& acMessag
         m_world.emplace_or_replace<ReplayedActionsDebugComponent>(cEntity, acMessage.ActionsToReplay);
 #endif
 
-        pActor->SetActorValues(acMessage.AllActorValues);
-        pActor->SetActorInventory(acMessage.CurrentInventory);
-
-        if (pActor->IsDead() != acMessage.IsDead)
-            acMessage.IsDead ? pActor->Kill() : pActor->Respawn();
-
-        m_weaponDrawUpdates[pActor->formID] = {acMessage.IsWeaponDrawn};
+        ReconcileActorData(cEntity, pActor, acMessage.ServerId, acMessage.OwnershipEpoch, actorData, true, false);
 
         MoveActor(pActor, acMessage.WorldSpaceId, acMessage.CellId, acMessage.Position);
     }
@@ -376,6 +478,12 @@ void CharacterService::OnAssignCharacter(const AssignCharacterResponse& acMessag
 
 void CharacterService::OnCharacterSpawn(const CharacterSpawnRequest& acMessage) const noexcept
 {
+    if (acMessage.OwnershipEpoch == 0)
+    {
+        spdlog::error("Character spawn rejected for server id {:X}: ownership epoch is unassigned", acMessage.ServerId);
+        return;
+    }
+
     auto remoteView = m_world.view<RemoteComponent>();
     const auto remoteItor = std::find_if(std::begin(remoteView), std::end(remoteView), [remoteView, Id = acMessage.ServerId](auto entity) { return remoteView.get<RemoteComponent>(entity).Id == Id; });
 
@@ -495,7 +603,7 @@ void CharacterService::OnCharacterSpawn(const CharacterSpawnRequest& acMessage) 
     }
 #endif
 
-    auto& remoteComponent = m_world.emplace_or_replace<RemoteComponent>(*entity, acMessage.ServerId, pActor->formID);
+    m_world.emplace_or_replace<RemoteComponent>(*entity, acMessage.ServerId, pActor->formID, acMessage.OwnershipEpoch);
 
     auto& interpolationComponent = InterpolationSystem::Setup(m_world, *entity);
     interpolationComponent.Position = acMessage.Position;
@@ -511,49 +619,6 @@ void CharacterService::OnCharacterSpawn(const CharacterSpawnRequest& acMessage) 
 #if (!IS_MASTER)
     m_world.emplace_or_replace<ReplayedActionsDebugComponent>(*entity, acMessage.ActionsToReplay);
 #endif
-}
-
-void CharacterService::OnRemoteSpawnDataReceived(const NotifySpawnData& acMessage) noexcept
-{
-    auto view = m_world.view<FormIdComponent>(entt::exclude<ObjectComponent>);
-
-    const auto itor = std::find_if(
-        std::begin(view), std::end(view),
-        [view, id = acMessage.Id](auto entity)
-        {
-            if (auto serverId = Utils::GetServerId(entity))
-            {
-                if (*serverId == id)
-                    return true;
-            }
-            return false;
-        });
-
-    if (itor == std::end(view))
-        return;
-
-    if (auto* pWaitingFor3D = m_world.try_get<WaitingFor3D>(*itor))
-    {
-        pWaitingFor3D->SpawnRequest.InitialActorValues = acMessage.NewActorData.InitialActorValues;
-        pWaitingFor3D->SpawnRequest.InventoryContent = acMessage.NewActorData.InitialInventory;
-        pWaitingFor3D->SpawnRequest.IsDead = acMessage.NewActorData.IsDead;
-        pWaitingFor3D->SpawnRequest.IsWeaponDrawn = acMessage.NewActorData.IsWeaponDrawn;
-    }
-
-    auto& formIdComponent = view.get<FormIdComponent>(*itor);
-    Actor* pActor = Cast<Actor>(TESForm::GetById(formIdComponent.Id));
-
-    if (!pActor)
-        return;
-
-    pActor->SetActorValues(acMessage.NewActorData.InitialActorValues);
-    pActor->SetActorInventory(acMessage.NewActorData.InitialInventory);
-    m_weaponDrawUpdates[pActor->formID] = {acMessage.NewActorData.IsWeaponDrawn};
-
-    if (pActor->IsDead() != acMessage.NewActorData.IsDead)
-        acMessage.NewActorData.IsDead ? pActor->Kill() : pActor->Respawn();
-
-    spdlog::info("Applied remote spawn data, actor form id: {:X}", pActor->formID);
 }
 
 void CharacterService::OnReferencesMoveRequest(const ServerReferencesMoveRequest& acMessage) const noexcept
@@ -636,30 +701,108 @@ void CharacterService::OnFactionsChanges(const NotifyFactionsChanges& acEvent) c
     }
 }
 
-void CharacterService::OnOwnershipTransfer(const NotifyOwnershipTransfer& acMessage) const noexcept
+void CharacterService::OnOwnershipTransfer(const NotifyOwnershipTransfer& acMessage) noexcept
 {
-    // TODO(cosideci): handle case if no one has it, therefore no RemoteComponent
-    auto view = m_world.view<RemoteComponent, FormIdComponent>();
-
-    const auto itor = std::find_if(std::begin(view), std::end(view), [&acMessage, &view](auto entity) { return view.get<RemoteComponent>(entity).Id == acMessage.ServerId; });
-
-    if (itor != std::end(view))
+    if (acMessage.OwnershipEpoch == 0)
     {
-        auto& formIdComponent = view.get<FormIdComponent>(*itor);
-
-        if (TakeOwnership(formIdComponent.Id, acMessage.ServerId, *itor))
-        {
-            spdlog::info("Ownership claimed {:X}", acMessage.ServerId);
-            return;
-        }
+        spdlog::debug("ownership_grant_ignored reason=unassigned_epoch server_id={:X}", acMessage.ServerId);
+        return;
     }
 
-    spdlog::warn("Actor for ownership transfer not found {:X}", acMessage.ServerId);
+    const auto entity = FindEntityByServerId(acMessage.ServerId);
+    uint32_t currentEpoch = 0;
+    if (entity)
+    {
+        if (const auto* pLocalComponent = m_world.try_get<LocalComponent>(*entity))
+            currentEpoch = pLocalComponent->OwnershipEpoch;
+        else if (const auto* pRemoteComponent = m_world.try_get<RemoteComponent>(*entity))
+            currentEpoch = pRemoteComponent->OwnershipEpoch;
+    }
 
-    RequestOwnershipTransfer request{};
-    request.ServerId = acMessage.ServerId;
+    if (currentEpoch != 0 && acMessage.OwnershipEpoch <= currentEpoch)
+    {
+        spdlog::debug("ownership_grant_ignored reason=stale server_id={:X} granted_epoch={} current_epoch={}", acMessage.ServerId, acMessage.OwnershipEpoch, currentEpoch);
+        return;
+    }
 
-    m_transport.Send(request);
+    const bool isLocalOwner = acMessage.OwnerPlayerId == m_transport.GetLocalPlayerId();
+    if (!entity)
+    {
+        if (isLocalOwner)
+            DeclineOwnership(acMessage.ServerId, acMessage.OwnershipEpoch);
+        else
+            spdlog::debug("ownership_grant_ignored reason=unknown_entity server_id={:X} owner={:X} epoch={}", acMessage.ServerId, acMessage.OwnerPlayerId, acMessage.OwnershipEpoch);
+        return;
+    }
+
+    const entt::entity cEntity = *entity;
+    const auto* pFormIdComponent = m_world.try_get<FormIdComponent>(cEntity);
+    Actor* pActor = pFormIdComponent ? Cast<Actor>(TESForm::GetById(pFormIdComponent->Id)) : nullptr;
+
+    if (isLocalOwner)
+    {
+        if (!pFormIdComponent || !pActor || !pActor->GetNiNode())
+        {
+            uint32_t cachedRefId = pFormIdComponent ? pFormIdComponent->Id : 0;
+            if (const auto* pRemoteComponent = m_world.try_get<RemoteComponent>(cEntity))
+                cachedRefId = pRemoteComponent->CachedRefId;
+
+            if (pActor)
+                pActor->GetExtension()->SetRemote(true);
+
+            m_world.remove<LocalAnimationComponent, LocalComponent>(cEntity);
+            if (m_world.all_of<RemoteComponent>(cEntity))
+                m_world.get<RemoteComponent>(cEntity).OwnershipEpoch = acMessage.OwnershipEpoch;
+            else if (cachedRefId != 0)
+                m_world.emplace<RemoteComponent>(cEntity, acMessage.ServerId, cachedRefId, acMessage.OwnershipEpoch);
+
+            spdlog::info("ownership_grant_declined reason=actor_or_3d_missing server_id={:X} epoch={}", acMessage.ServerId, acMessage.OwnershipEpoch);
+            DeclineOwnership(acMessage.ServerId, acMessage.OwnershipEpoch);
+            return;
+        }
+
+        // Reconcile while hooks still treat the actor as remote/non-authoritative.
+        pActor->GetExtension()->SetRemote(true);
+        m_world.remove<LocalAnimationComponent, LocalComponent>(cEntity);
+        m_world.emplace_or_replace<RemoteComponent>(cEntity, acMessage.ServerId, pFormIdComponent->Id, acMessage.OwnershipEpoch);
+
+        ReconcileActorData(cEntity, pActor, acMessage.ServerId, acMessage.OwnershipEpoch, acMessage.CurrentActorData, true, true);
+
+        DeleteRemoteEntityComponents(cEntity);
+        CacheSystem::Setup(m_world, cEntity, pActor);
+        m_world.emplace_or_replace<LocalAnimationComponent>(cEntity);
+        auto& localComponent = m_world.emplace_or_replace<LocalComponent>(cEntity, acMessage.ServerId, acMessage.OwnershipEpoch);
+        localComponent.IsDead = acMessage.CurrentActorData.IsDead;
+        localComponent.IsWeaponDrawn = acMessage.CurrentActorData.IsWeaponDrawn;
+
+        // LocalComponent is installed only after canonical reconciliation is complete.
+        pActor->GetExtension()->SetRemote(false);
+        spdlog::info("ownership_grant_applied server_id={:X} owner={:X} epoch={} authority=local", acMessage.ServerId, acMessage.OwnerPlayerId, acMessage.OwnershipEpoch);
+        return;
+    }
+
+    if (pActor)
+        pActor->GetExtension()->SetRemote(true);
+
+    m_world.remove<LocalAnimationComponent, LocalComponent>(cEntity);
+
+    if (pFormIdComponent)
+    {
+        m_world.emplace_or_replace<RemoteComponent>(cEntity, acMessage.ServerId, pFormIdComponent->Id, acMessage.OwnershipEpoch);
+
+        if (!m_world.all_of<InterpolationComponent>(cEntity))
+            InterpolationSystem::Setup(m_world, cEntity);
+        if (!m_world.all_of<RemoteAnimationComponent>(cEntity))
+            AnimationSystem::Setup(m_world, cEntity);
+    }
+    else if (auto* pRemoteComponent = m_world.try_get<RemoteComponent>(cEntity))
+    {
+        pRemoteComponent->OwnershipEpoch = acMessage.OwnershipEpoch;
+    }
+
+    ReconcileActorData(cEntity, pActor, acMessage.ServerId, acMessage.OwnershipEpoch, acMessage.CurrentActorData, pActor && pActor->GetNiNode(), false);
+
+    spdlog::info("ownership_grant_applied server_id={:X} owner={:X} epoch={} authority=remote", acMessage.ServerId, acMessage.OwnerPlayerId, acMessage.OwnershipEpoch);
 }
 
 void CharacterService::OnRemoveCharacter(const NotifyRemoveCharacter& acMessage) const noexcept
@@ -671,7 +814,13 @@ void CharacterService::OnRemoveCharacter(const NotifyRemoveCharacter& acMessage)
     if (itor != std::end(view))
     {
         if (auto* pFormIdComponent = m_world.try_get<FormIdComponent>(*itor))
-            CharacterService::DeleteTempActor(pFormIdComponent->Id);
+        {
+            Actor* pActor = Cast<Actor>(TESForm::GetById(pFormIdComponent->Id));
+            if (pActor && pActor->IsTemporary())
+                CharacterService::DeleteTempActor(pFormIdComponent->Id);
+            else if (pActor)
+                pActor->GetExtension()->SetRemote(false);
+        }
 
         DeleteRemoteEntityComponents(*itor);
     }
@@ -753,11 +902,10 @@ void CharacterService::OnMountEvent(const MountEvent& acEvent) const noexcept
     }
 
     const entt::entity cRiderEntity = *riderIt;
-
-    std::optional<uint32_t> riderServerIdRes = Utils::GetServerId(cRiderEntity);
-    if (!riderServerIdRes.has_value())
+    const auto* pRiderLocalComponent = m_world.try_get<LocalComponent>(cRiderEntity);
+    if (!pRiderLocalComponent)
     {
-        spdlog::error("{}: failed to find server id", __FUNCTION__);
+        spdlog::debug("mount_event_dropped reason=rider_not_local rider_form_id={:X}", acEvent.RiderID);
         return;
     }
 
@@ -771,19 +919,29 @@ void CharacterService::OnMountEvent(const MountEvent& acEvent) const noexcept
 
     const entt::entity cMountEntity = *mountIt;
 
-    std::optional<uint32_t> mountServerIdRes = Utils::GetServerId(cMountEntity);
-    if (!mountServerIdRes.has_value())
+    uint32_t mountServerId = 0;
+    uint32_t mountOwnershipEpoch = 0;
+    if (const auto* pMountLocalComponent = m_world.try_get<LocalComponent>(cMountEntity))
     {
-        spdlog::error("{}: failed to find server id", __FUNCTION__);
+        mountServerId = pMountLocalComponent->Id;
+        mountOwnershipEpoch = pMountLocalComponent->OwnershipEpoch;
+    }
+    else if (const auto* pMountRemoteComponent = m_world.try_get<RemoteComponent>(cMountEntity))
+    {
+        mountServerId = pMountRemoteComponent->Id;
+        mountOwnershipEpoch = pMountRemoteComponent->OwnershipEpoch;
+    }
+    else
+    {
+        spdlog::debug("mount_event_dropped reason=mount_unassigned mount_form_id={:X}", acEvent.MountID);
         return;
     }
 
-    if (m_world.try_get<RemoteComponent>(cMountEntity))
-        TakeOwnership(acEvent.MountID, *mountServerIdRes, cMountEntity);
-
-    MountRequest request;
-    request.MountId = mountServerIdRes.value();
-    request.RiderId = riderServerIdRes.value();
+    MountRequest request{};
+    request.RiderId = pRiderLocalComponent->Id;
+    request.RiderOwnershipEpoch = pRiderLocalComponent->OwnershipEpoch;
+    request.MountId = mountServerId;
+    request.MountOwnershipEpoch = mountOwnershipEpoch;
 
     m_transport.Send(request);
 #endif
@@ -805,44 +963,20 @@ void CharacterService::OnNotifyMount(const NotifyMount& acMessage) const noexcep
     auto& riderFormIdComponent = remoteView.get<FormIdComponent>(*riderIt);
     TESForm* pRiderForm = TESForm::GetById(riderFormIdComponent.Id);
     Actor* pRider = Cast<Actor>(pRiderForm);
+    if (!pRider)
+        return;
 
-    Actor* pMount = nullptr;
-
-    auto formView = m_world.view<FormIdComponent>();
-    Vector<entt::entity> entities(formView.begin(), formView.end());
-
-    // TODO(cosideci): remove this, cause of NotifyRelinquishControl?
-    for (auto entity : entities)
+    const auto mountIt = std::find_if(std::begin(remoteView), std::end(remoteView), [remoteView, Id = acMessage.MountId](auto entity) { return remoteView.get<RemoteComponent>(entity).Id == Id; });
+    if (mountIt == std::end(remoteView))
     {
-        std::optional<uint32_t> serverIdRes = Utils::GetServerId(entity);
-        if (!serverIdRes.has_value())
-        {
-            spdlog::error("{}: failed to find server id", __FUNCTION__);
-            continue;
-        }
-
-        uint32_t serverId = serverIdRes.value();
-
-        if (serverId == acMessage.MountId)
-        {
-            auto& mountFormIdComponent = m_world.get<FormIdComponent>(entity);
-
-            if (m_world.all_of<LocalComponent>(entity))
-            {
-                m_world.remove<LocalAnimationComponent, LocalComponent>(entity);
-                m_world.emplace_or_replace<RemoteComponent>(entity, acMessage.MountId, mountFormIdComponent.Id);
-            }
-
-            TESForm* pMountForm = TESForm::GetById(mountFormIdComponent.Id);
-            pMount = Cast<Actor>(pMountForm);
-            pMount->GetExtension()->SetRemote(true);
-
-            InterpolationSystem::Setup(m_world, entity);
-            AnimationSystem::Setup(m_world, entity);
-
-            break;
-        }
+        spdlog::warn("Mount with remote id {:X} not found.", acMessage.MountId);
+        return;
     }
+
+    const auto& mountFormIdComponent = remoteView.get<FormIdComponent>(*mountIt);
+    Actor* pMount = Cast<Actor>(TESForm::GetById(mountFormIdComponent.Id));
+    if (!pMount)
+        return;
 
     pRider->InitiateMountPackage(pMount);
 #endif
@@ -1024,48 +1158,6 @@ void CharacterService::OnNotifySubtitle(const NotifySubtitle& acMessage) noexcep
     SubtitleManager::Get()->ShowSubtitle(pActor, acMessage.Text.c_str(), pInfo);
 }
 
-void CharacterService::OnNotifyRelinquishControl(const NotifyRelinquishControl& acMessage) noexcept
-{
-    auto formView = m_world.view<FormIdComponent>();
-    Vector<entt::entity> entities(formView.begin(), formView.end());
-
-    // TODO(cosideci): this entity iteration shouldn't technically be necessary, just look for the local component
-    for (auto entity : entities)
-    {
-        std::optional<uint32_t> serverIdRes = Utils::GetServerId(entity);
-        if (!serverIdRes.has_value())
-        {
-            spdlog::error("{}: failed to find server id", __FUNCTION__);
-            continue;
-        }
-
-        uint32_t serverId = serverIdRes.value();
-
-        if (serverId == acMessage.ServerId)
-        {
-            auto& formIdComponent = m_world.get<FormIdComponent>(entity);
-
-            if (m_world.all_of<LocalComponent>(entity))
-            {
-                m_world.remove<LocalAnimationComponent, LocalComponent>(entity);
-                m_world.emplace_or_replace<RemoteComponent>(entity, acMessage.ServerId, formIdComponent.Id);
-            }
-
-            Actor* pActor = Cast<Actor>(TESForm::GetById(formIdComponent.Id));
-            pActor->GetExtension()->SetRemote(true);
-
-            InterpolationSystem::Setup(m_world, entity);
-            AnimationSystem::Setup(m_world, entity);
-
-            spdlog::info("Relinquished control of actor {:X} with server id {:X}", pActor->formID, acMessage.ServerId);
-
-            return;
-        }
-    }
-
-    spdlog::error("Did not find actor to relinquish control of, server id {:X}", acMessage.ServerId);
-}
-
 void CharacterService::OnNotifyActorTeleport(const NotifyActorTeleport& acMessage) noexcept
 {
     auto& modSystem = m_world.GetModSystem();
@@ -1148,7 +1240,7 @@ void CharacterService::ProcessNewEntity(entt::entity aEntity) const noexcept
         {
             spdlog::info("Sending ownership claim for actor {:X} with server id {:X}", pActor->formID, pRemoteComponent->Id);
 
-            TakeOwnership(pActor->formID, pRemoteComponent->Id, aEntity);
+            RequestOwnership(pActor->formID, pRemoteComponent->Id, aEntity);
         }
         else
             spdlog::info("New entity remotely managed, form id: {:X}, server id: {:X}", pActor->formID, pRemoteComponent->Id);
@@ -1344,17 +1436,13 @@ void CharacterService::CancelServerAssignment(const entt::entity aEntity, const 
         return;
     }
 
-    // In the event we were waiting for assignment, drop it
+    // Keep the cookie until the server response arrives so awarded ownership can be relinquished.
     if (m_world.all_of<WaitingForAssignmentComponent>(aEntity))
     {
         auto& waitingComponent = m_world.get<WaitingForAssignmentComponent>(aEntity);
-
-        CancelAssignmentRequest message;
-        message.Cookie = waitingComponent.Cookie;
-
-        m_transport.Send(message);
-
-        m_world.remove<WaitingForAssignmentComponent>(aEntity);
+        waitingComponent.Cancelled = true;
+        spdlog::info("assignment_cancelled_locally cookie={:X} entity={:X}", waitingComponent.Cookie, to_integral(aEntity));
+        return;
     }
 
     if (m_world.all_of<LocalComponent>(aEntity))
@@ -1363,6 +1451,7 @@ void CharacterService::CancelServerAssignment(const entt::entity aEntity, const 
 
         RequestOwnershipTransfer request{};
         request.ServerId = localComponent.Id;
+        request.OwnershipEpoch = localComponent.OwnershipEpoch;
 
         if (Actor* pActor = Cast<Actor>(TESForm::GetById(aFormId)))
         {
@@ -1388,9 +1477,9 @@ void CharacterService::CancelServerAssignment(const entt::entity aEntity, const 
         }
 
         spdlog::info(
-            "Transferring ownership of local actor, server id: {:X}, worldspace: {:X}, cell: {:X}, position: "
+            "Transferring ownership of local actor, server id: {:X}, epoch: {}, worldspace: {:X}, cell: {:X}, position: "
             "({}, {}, {})",
-            request.ServerId, request.WorldSpaceId.BaseId, request.CellId.BaseId, request.Position.x, request.Position.y, request.Position.z);
+            request.ServerId, request.OwnershipEpoch, request.WorldSpaceId.BaseId, request.CellId.BaseId, request.Position.x, request.Position.y, request.Position.z);
 
         m_transport.Send(request);
 
@@ -1599,7 +1688,10 @@ void CharacterService::RunRemoteUpdates() noexcept
     }
 
     for (auto entity : toRemove)
+    {
         m_world.remove<WaitingFor3D>(entity);
+        ProcessNewEntity(entity);
+    }
 }
 
 void CharacterService::RunFactionsUpdates() const noexcept
@@ -1717,14 +1809,17 @@ void CharacterService::ApplyCachedWeaponDraws(const UpdateEvent& acUpdateEvent) 
 
         data.m_timer += acUpdateEvent.Delta;
 
-        // We do 2 passes because Skyrim's weapon drawing is the most finnicky thing in existence
+        // Remote actors get 2 passes because Skyrim's weapon drawing is the most finnicky thing in existence.
         double maxTime = data.m_isFirstPass ? 0.5 : 2.0;
         if (data.m_timer <= maxTime)
             continue;
 
         Actor* pActor = Cast<Actor>(TESForm::GetById(cId));
-        if (!pActor)
+        if (!pActor || !pActor->GetExtension()->IsRemote())
+        {
+            toRemove.push_back(cId);
             continue;
+        }
 
         pActor->SetWeaponDrawnEx(data.m_drawWeapon);
 

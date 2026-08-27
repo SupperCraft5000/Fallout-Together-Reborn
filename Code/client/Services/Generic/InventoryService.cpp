@@ -46,7 +46,6 @@ InventoryService::InventoryService(World& aWorld, entt::dispatcher& aDispatcher,
 void InventoryService::OnUpdate(const UpdateEvent& acUpdateEvent) noexcept
 {
     RunWeaponStateUpdates();
-    RunNakedNPCBugChecks();
 }
 
 void InventoryService::OnInventoryChangeEvent(const InventoryChangeEvent& acEvent) noexcept
@@ -59,17 +58,55 @@ void InventoryService::OnInventoryChangeEvent(const InventoryChangeEvent& acEven
     const auto iter = std::find_if(std::begin(view), std::end(view), [view, formId = acEvent.FormId](auto entity) { return view.get<FormIdComponent>(entity).Id == formId; });
 
     if (iter == std::end(view))
-        return;
-
-    std::optional<uint32_t> serverIdRes = Utils::GetServerId(*iter);
-    if (!serverIdRes.has_value())
     {
-        spdlog::error(__FUNCTION__ ": failed to find server id, target form id: {:X}, item id: {:X}, count: {}", acEvent.FormId, acEvent.Item.BaseId.BaseId, acEvent.Item.Count);
+        if (acEvent.OwnershipEpoch != 0)
+            spdlog::debug("inventory_event_dropped reason=entity_gone server_id={:X} epoch={}", acEvent.ServerId, acEvent.OwnershipEpoch);
         return;
     }
 
+    uint32_t serverId = 0;
+    if (acEvent.OwnershipEpoch != 0)
+    {
+        bool ownershipMatches = false;
+        if (acEvent.IsRemoteActorInteraction)
+        {
+            const auto* pRemoteComponent = m_world.try_get<RemoteComponent>(*iter);
+            ownershipMatches = pRemoteComponent && pRemoteComponent->Id == acEvent.ServerId && pRemoteComponent->OwnershipEpoch == acEvent.OwnershipEpoch;
+        }
+        else
+        {
+            const auto* pLocalComponent = m_world.try_get<LocalComponent>(*iter);
+            ownershipMatches = pLocalComponent && pLocalComponent->Id == acEvent.ServerId && pLocalComponent->OwnershipEpoch == acEvent.OwnershipEpoch;
+        }
+
+        if (!ownershipMatches)
+        {
+            spdlog::debug("inventory_event_dropped reason=ownership_changed server_id={:X} epoch={} remote_interaction={}", acEvent.ServerId, acEvent.OwnershipEpoch, acEvent.IsRemoteActorInteraction);
+            return;
+        }
+
+        serverId = acEvent.ServerId;
+    }
+    else
+    {
+        if (Cast<Actor>(TESForm::GetById(acEvent.FormId)))
+        {
+            spdlog::debug("inventory_event_dropped reason=actor_without_token form_id={:X}", acEvent.FormId);
+            return;
+        }
+
+        const std::optional<uint32_t> serverIdRes = Utils::GetServerId(*iter);
+        if (!serverIdRes)
+        {
+            spdlog::error(__FUNCTION__ ": failed to find server id, target form id: {:X}, item id: {:X}, count: {}", acEvent.FormId, acEvent.Item.BaseId.BaseId, acEvent.Item.Count);
+            return;
+        }
+        serverId = *serverIdRes;
+    }
+
     RequestInventoryChanges request;
-    request.ServerId = serverIdRes.value();
+    request.ServerId = serverId;
+    request.OwnershipEpoch = acEvent.OwnershipEpoch;
     request.Item = acEvent.Item;
     request.Drop = acEvent.Drop;
     request.UpdateClients = acEvent.UpdateClients;
@@ -89,12 +126,15 @@ void InventoryService::OnEquipmentChangeEvent(const EquipmentChangeEvent& acEven
     const auto iter = std::find_if(std::begin(view), std::end(view), [view, formId = acEvent.ActorId](auto entity) { return view.get<FormIdComponent>(entity).Id == formId; });
 
     if (iter == std::end(view))
-        return;
-
-    std::optional<uint32_t> serverIdRes = Utils::GetServerId(*iter);
-    if (!serverIdRes.has_value())
     {
-        spdlog::error(__FUNCTION__ ": failed to find server id, actor id: {:X}, item id: {:X}, isAmmo: {}, unequip: {}, slot: {:X}", acEvent.ActorId, acEvent.ItemId, acEvent.IsAmmo, acEvent.Unequip, acEvent.EquipSlotId);
+        spdlog::debug("equipment_event_dropped reason=entity_gone server_id={:X} epoch={}", acEvent.ServerId, acEvent.OwnershipEpoch);
+        return;
+    }
+
+    const auto* pLocalComponent = m_world.try_get<LocalComponent>(*iter);
+    if (acEvent.OwnershipEpoch == 0 || !pLocalComponent || pLocalComponent->Id != acEvent.ServerId || pLocalComponent->OwnershipEpoch != acEvent.OwnershipEpoch)
+    {
+        spdlog::debug("equipment_event_dropped reason=ownership_changed server_id={:X} epoch={}", acEvent.ServerId, acEvent.OwnershipEpoch);
         return;
     }
 
@@ -105,7 +145,8 @@ void InventoryService::OnEquipmentChangeEvent(const EquipmentChangeEvent& acEven
     auto& modSystem = World::Get().GetModSystem();
 
     RequestEquipmentChanges request;
-    request.ServerId = serverIdRes.value();
+    request.ServerId = acEvent.ServerId;
+    request.OwnershipEpoch = acEvent.OwnershipEpoch;
 
     if (!modSystem.GetServerModId(acEvent.EquipSlotId, request.EquipSlotId))
         return;
@@ -126,39 +167,79 @@ void InventoryService::OnEquipmentChangeEvent(const EquipmentChangeEvent& acEven
 
 void InventoryService::OnNotifyInventoryChanges(const NotifyInventoryChanges& acMessage) noexcept
 {
-    if (acMessage.Drop)
+    if (acMessage.OwnershipEpoch != 0)
     {
-        Actor* pActor = Utils::GetByServerId<Actor>(acMessage.ServerId);
+        Actor* pActor = nullptr;
+        const char* pAuthority = "remote";
+
+        auto remoteView = m_world.view<RemoteComponent, FormIdComponent>(entt::exclude<LocalComponent>);
+        const auto remoteIt = std::find_if(remoteView.begin(), remoteView.end(), [remoteView, &acMessage](const entt::entity aEntity)
+        {
+            const auto& remoteComponent = remoteView.get<RemoteComponent>(aEntity);
+            return remoteComponent.Id == acMessage.ServerId && remoteComponent.OwnershipEpoch == acMessage.OwnershipEpoch;
+        });
+
+        if (remoteIt != remoteView.end())
+            pActor = Cast<Actor>(TESForm::GetById(remoteView.get<FormIdComponent>(*remoteIt).Id));
+        else
+        {
+            auto localView = m_world.view<LocalComponent, FormIdComponent>();
+            const auto localIt = std::find_if(localView.begin(), localView.end(), [localView, &acMessage](const entt::entity aEntity)
+            {
+                const auto& localComponent = localView.get<LocalComponent>(aEntity);
+                return localComponent.Id == acMessage.ServerId && localComponent.OwnershipEpoch == acMessage.OwnershipEpoch;
+            });
+
+            if (localIt != localView.end())
+            {
+                pActor = Cast<Actor>(TESForm::GetById(localView.get<FormIdComponent>(*localIt).Id));
+                pAuthority = "local";
+            }
+        }
+
         if (!pActor)
         {
-            spdlog::error("{}: could not find actor server id {:X}", __FUNCTION__, acMessage.ServerId);
+            spdlog::debug("inventory_notification_dropped reason=not_matching_actor server_id={:X} epoch={}", acMessage.ServerId, acMessage.OwnershipEpoch);
             return;
         }
 
         ScopedInventoryOverride _;
 
-        pActor->DropOrPickUpObject(acMessage.Item, nullptr, nullptr);
-    }
-    else
-    {
-        TESObjectREFR* pObject = Utils::GetByServerId<TESObjectREFR>(acMessage.ServerId);
-        if (!pObject)
-            return;
+        if (acMessage.Drop)
+            pActor->DropOrPickUpObject(acMessage.Item, nullptr, nullptr);
+        else
+            pActor->AddOrRemoveItem(acMessage.Item);
 
-        ScopedInventoryOverride _;
+        spdlog::debug("inventory_notification_applied authority={} server_id={:X} epoch={}", pAuthority, acMessage.ServerId, acMessage.OwnershipEpoch);
 
-        pObject->AddOrRemoveItem(acMessage.Item);
+        return;
     }
+
+    TESObjectREFR* pObject = Utils::GetByServerId<TESObjectREFR>(acMessage.ServerId);
+    if (!pObject)
+        return;
+
+    ScopedInventoryOverride _;
+    pObject->AddOrRemoveItem(acMessage.Item);
 }
 
 void InventoryService::OnNotifyEquipmentChanges(const NotifyEquipmentChanges& acMessage) noexcept
 {
-    Actor* pActor = Utils::GetByServerId<Actor>(acMessage.ServerId);
-    if (!pActor)
+    auto view = m_world.view<RemoteComponent, FormIdComponent>(entt::exclude<LocalComponent>);
+    const auto it = std::find_if(view.begin(), view.end(), [view, &acMessage](const entt::entity aEntity)
     {
-        spdlog::error("{}: could not find actor server id {:X}", __FUNCTION__, acMessage.ServerId);
+        const auto& remoteComponent = view.get<RemoteComponent>(aEntity);
+        return remoteComponent.Id == acMessage.ServerId && remoteComponent.OwnershipEpoch == acMessage.OwnershipEpoch;
+    });
+    if (it == view.end())
+    {
+        spdlog::debug("equipment_notification_dropped reason=not_matching_remote server_id={:X} epoch={}", acMessage.ServerId, acMessage.OwnershipEpoch);
         return;
     }
+
+    Actor* pActor = Cast<Actor>(TESForm::GetById(view.get<FormIdComponent>(*it).Id));
+    if (!pActor)
+        return;
 
     auto& modSystem = World::Get().GetModSystem();
 
@@ -202,8 +283,6 @@ void InventoryService::OnNotifyEquipmentChanges(const NotifyEquipmentChanges& ac
         return;
     }
 #endif
-
-    auto* pObject = Cast<TESBoundObject>(pItem);
 
     // TODO: ExtraData necessary? probably
     if (acMessage.Unequip)
@@ -284,50 +363,4 @@ void InventoryService::RunWeaponStateUpdates() noexcept
             m_transport.Send(request);
         }
     }
-}
-
-void InventoryService::RunNakedNPCBugChecks() noexcept
-{
-#if TP_SKYRIM64
-    if (!m_transport.IsConnected())
-        return;
-
-    static std::chrono::steady_clock::time_point lastSendTimePoint;
-    constexpr auto cDelayBetweenUpdates = 1000ms;
-
-    const auto now = std::chrono::steady_clock::now();
-    if (now - lastSendTimePoint < cDelayBetweenUpdates)
-        return;
-
-    lastSendTimePoint = now;
-
-    auto view = m_world.view<FormIdComponent>();
-
-    for (auto entity : view)
-    {
-        const auto& formIdComponent = view.get<FormIdComponent>(entity);
-        Actor* pActor = Cast<Actor>(TESForm::GetById(formIdComponent.Id));
-        if (!pActor)
-            continue;
-
-        if (pActor->GetExtension()->IsPlayer())
-            continue;
-
-        if (pActor->IsDead())
-            continue;
-
-        if (pActor->IsWearingBodyPiece())
-            continue;
-
-        if (!pActor->ShouldWearBodyPiece())
-            continue;
-
-        // Don't broadcast changes, it'll just make things messier.
-        // If all clients have this problem, they'll all fix it individually.
-        ScopedEquipOverride seo;
-        ScopedInventoryOverride sio;
-
-        pActor->ResetInventory(false);
-    }
-#endif
 }
