@@ -31,6 +31,7 @@ struct TESForm : BaseFormComponent
     enum FormFlags
     {
         DISABLED = 1 << 0xB,
+        STILL_LOADING = 1 << 0x15,
     };
 
     static TESForm* GetById(uint32_t aId);
@@ -113,6 +114,7 @@ struct TESForm : BaseFormComponent
         return;
     }
     bool IsDisabled() const noexcept { return (flags & DISABLED) != 0; }
+    bool IsStillLoading() const noexcept { return (flags & STILL_LOADING) != 0; }
     bool IsTemporary() const noexcept { return formID >= 0xFF000000; }
 
     uintptr_t unk8;
