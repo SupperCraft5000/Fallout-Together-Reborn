@@ -46,6 +46,7 @@ constexpr uint32_t kTestFloor = 0x1C501C;
 constexpr uint32_t kTestGenerator = 0x30386;
 constexpr uint32_t kTestPylon = 0x15D76F;
 constexpr uint32_t kTestWire = 0x1D971;
+constexpr uint32_t kTestSwitch = 0x14583D;
 
 const char* ResponseName(AuthenticationResponse::ResponseType aType)
 {
@@ -139,6 +140,11 @@ struct Bot final : TiltedPhoques::Client
         wire.Change.EndB.ObjectId = 0xFF00A005;
         wire.Change.EndB.BaseId = GameId(0, kTestPylon);
         SendMessage(wire);
+
+        // Schalter: der Bot betätigt ihn, das Spiel muss das übernehmen
+        const glm::vec3 lever = workbench + glm::vec3(300.f, 300.f, 0.f);
+        SendGameChange(WorkshopChange::kPlaced, 0xFF00A007, kTestSwitch, lever, false);
+        SendGameChange(WorkshopChange::kActivated, 0xFF00A007, kTestSwitch, lever, false);
     }
 
     // Baut Kabel und Mast aus SendGameTest wieder ab, der Generator bleibt

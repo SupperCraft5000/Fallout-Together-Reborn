@@ -12,7 +12,8 @@ struct WorkshopChange
         kPlaced = 0,
         kMoved,
         kDestroyed,
-        kWired
+        kWired,
+        kActivated
     };
 
     //! One end of a power wire, named like the changed object itself.

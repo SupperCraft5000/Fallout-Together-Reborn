@@ -228,7 +228,8 @@ void ObjectService::OnActivate(const ActivateEvent& acEvent) noexcept
 #endif
     }
 
-    if (!m_transport.IsConnected())
+    // Built during play, their ids only mean something here. WorkshopService shares these.
+    if (!m_transport.IsConnected() || acEvent.pObject->IsTemporary())
         return;
 
     if (Lock* pLock = acEvent.pObject->GetLock())

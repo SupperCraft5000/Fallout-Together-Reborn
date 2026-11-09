@@ -8,6 +8,7 @@
 
 #include <Events/UpdateEvent.h>
 #include <Events/DisconnectedEvent.h>
+#include <Events/ActivateEvent.h>
 #include <Messages/RequestWorkshopChange.h>
 #include <Messages/NotifyWorkshopChange.h>
 
@@ -17,15 +18,20 @@
 
 #include <mutex>
 
+// Until when the player's actions go to the log, to find what the others miss after building
+std::atomic<int64_t> g_logPlayerActionsUntil{0};
+
 namespace
 {
+constexpr int kLogPlayerActionsSeconds = 60;
+
 constexpr uint32_t kWorkshopItemKeyword = 0x54BA6;
 constexpr float kRadToDeg = 57.2957795f;
 // Saves round positions a little
 constexpr float kSameSpotRadius = 2.f;
 // Spreads a burst of incoming pieces over a few frames
 constexpr size_t kMaxAppliedPerFrame = 8;
-constexpr uint8_t kBendableSplineFormType = 35;
+constexpr uint8_t kBendableSplineFormType = 0x35;
 constexpr double kWireSettleSeconds = 0.5;
 constexpr double kPowerLogSeconds = 3.0;
 constexpr float kWireMoveTolerance = 1.f;
@@ -53,6 +59,7 @@ struct WorkshopEvent
 struct WireEvent
 {
     uint32_t WireId;
+    uint32_t WorkshopId;
     bool Removed;
 };
 
@@ -117,9 +124,21 @@ void QueueWorkshopEvent(WorkshopChange::Action aAction, const WorkshopEventData*
     if (pWorkshop->IsTemporary() && !pItem->IsTemporary())
         std::swap(pWorkshop, pItem);
 
-    // Wires have their own path, a plain copy would hang in the air unconnected
-    if (!pItem->baseForm || IsWire(pItem))
+    if (!pItem->baseForm)
         return;
+
+    g_logPlayerActionsUntil = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count() + kLogPlayerActionsSeconds;
+
+    // Wires have their own path, a plain copy would hang in the air unconnected
+    if (IsWire(pItem))
+    {
+        if (!s_applyingWire)
+        {
+            std::scoped_lock lock(s_eventLock);
+            s_wireEvents.push_back({pItem->formID, pWorkshop->formID, aAction == WorkshopChange::kDestroyed});
+        }
+        return;
+    }
 
     WorkshopEvent event{};
     event.Action = aAction;
@@ -170,7 +189,7 @@ void QueueWireEvent(const TESObjectREFR* apWire, bool aRemoved) noexcept
         return;
 
     std::scoped_lock lock(s_eventLock);
-    s_wireEvents.push_back({apWire->formID, aRemoved});
+    s_wireEvents.push_back({apWire->formID, 0, aRemoved});
 }
 
 // The workshop rebuilds a wire whenever it gets strung or an end moves
@@ -423,6 +442,7 @@ WorkshopService::WorkshopService(World& aWorld, entt::dispatcher& aDispatcher, T
     m_updateConnection = aDispatcher.sink<UpdateEvent>().connect<&WorkshopService::OnUpdate>(this);
     m_disconnectedConnection = aDispatcher.sink<DisconnectedEvent>().connect<&WorkshopService::OnDisconnected>(this);
     m_notifyConnection = aDispatcher.sink<NotifyWorkshopChange>().connect<&WorkshopService::OnNotifyWorkshopChange>(this);
+    m_activateConnection = aDispatcher.sink<ActivateEvent>().connect<&WorkshopService::OnActivate>(this);
 }
 
 void WorkshopService::OnUpdate(const UpdateEvent& acEvent) noexcept
@@ -445,11 +465,63 @@ void WorkshopService::OnDisconnected(const DisconnectedEvent&) noexcept
     m_wires.clear();
     m_wireChecks.clear();
     m_powerChecks.clear();
+    m_sharedObjects.clear();
+    m_remoteActivations.clear();
 }
 
 void WorkshopService::OnNotifyWorkshopChange(const NotifyWorkshopChange& acMessage) noexcept
 {
     m_pending.push_back(acMessage.Change);
+}
+
+void WorkshopService::OnActivate(const ActivateEvent& acEvent) noexcept
+{
+    if (acEvent.ActivateFlag || !m_transport.IsOnline() || !acEvent.pObject || !acEvent.pObject->IsTemporary())
+        return;
+
+    TESObjectREFR* pObject = acEvent.pObject;
+
+    const auto remoteItor = std::find(std::begin(m_remoteActivations), std::end(m_remoteActivations), pObject->formID);
+    if (remoteItor != std::end(m_remoteActivations))
+    {
+        m_remoteActivations.erase(remoteItor);
+        return;
+    }
+
+    if (acEvent.pActivator != PlayerCharacter::Get() || !pObject->baseForm)
+        return;
+
+    const auto localItor = m_localToKey.find(pObject->formID);
+    const bool isOurs = std::find(std::begin(m_sharedObjects), std::end(m_sharedObjects), pObject->formID) != std::end(m_sharedObjects);
+    if (localItor == std::end(m_localToKey) && !isOurs)
+        return;
+
+    auto* pWorkshop = GetObjectWorkshop(pObject);
+    const uint32_t workshopId = pWorkshop ? pWorkshop->formID : m_lastWorkshopId;
+
+    const auto& modSystem = m_world.GetModSystem();
+
+    RequestWorkshopChange request;
+    WorkshopChange& change = request.Change;
+    change.Kind = WorkshopChange::kActivated;
+    change.Position = pObject->position;
+
+    if (workshopId == 0 || !modSystem.GetServerModId(workshopId, change.WorkshopId) || !modSystem.GetServerModId(pObject->baseForm->formID, change.BaseId))
+        return;
+
+    if (localItor != std::end(m_localToKey))
+    {
+        change.OwnerId = static_cast<uint32_t>(localItor->second >> 32);
+        change.ObjectId = static_cast<uint32_t>(localItor->second);
+    }
+    else
+    {
+        change.OwnerId = m_transport.GetLocalPlayerId();
+        change.ObjectId = pObject->formID;
+    }
+
+    m_transport.Send(request);
+    spdlog::info("Workshop event activated: {:X}", pObject->formID);
 }
 
 void WorkshopService::SendLocalChanges() noexcept
@@ -505,6 +577,11 @@ void WorkshopService::SendLocalChanges() noexcept
         {
             change.OwnerId = m_transport.GetLocalPlayerId();
             change.ObjectId = event.ItemId;
+
+            if (event.Action == WorkshopChange::kPlaced)
+                m_sharedObjects.push_back(event.ItemId);
+            else if (event.Action == WorkshopChange::kDestroyed)
+                std::erase(m_sharedObjects, event.ItemId);
         }
         else if (!modSystem.GetServerModId(event.ItemId, change.ObjectServerId))
             continue;
@@ -632,6 +709,14 @@ void WorkshopService::ApplyChange(const WorkshopChange& acChange, TESObjectREFR*
         return;
     }
 
+    if (acChange.Kind == WorkshopChange::kActivated)
+    {
+        m_remoteActivations.push_back(pObject->formID);
+        pObject->Activate(PlayerCharacter::Get(), nullptr, 1, 0, 0, 0);
+        spdlog::info("Workshop sync: activated {:X}", pObject->formID);
+        return;
+    }
+
     const bool isTemporary = pObject->IsTemporary();
     const uint32_t formId = pObject->formID;
 
@@ -741,6 +826,9 @@ void WorkshopService::CheckLocalWires(double aDelta) noexcept
 
     for (const WireEvent& event : events)
     {
+        if (event.WorkshopId != 0)
+            m_lastWorkshopId = event.WorkshopId;
+
         if (event.Removed)
         {
             std::erase_if(m_wireChecks, [&event](const DelayedCheck& acCheck) { return acCheck.FormId == event.WireId; });
@@ -951,6 +1039,13 @@ void WorkshopService::ApplyWire(const WorkshopChange& acChange, TESObjectREFR* a
 
     Arm(m_powerChecks, pEndA->formID, kPowerLogSeconds);
     Arm(m_powerChecks, pEndB->formID, kPowerLogSeconds);
+
+    // Runs the sending side on a real wire, a bot cannot string one
+    if (GetEnvironmentVariableA("TP_WORKSHOP_SELFTEST", nullptr, 0) > 0 && acChange.OwnerId == 99)
+    {
+        m_wires.erase(pWire->formID);
+        Arm(m_wireChecks, pWire->formID, kWireSettleSeconds);
+    }
 }
 
 void WorkshopService::RemoveWire(TESObjectREFR* apWire, TESObjectREFR* apWorkshop) noexcept

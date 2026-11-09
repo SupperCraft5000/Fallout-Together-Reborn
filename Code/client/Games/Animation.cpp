@@ -19,6 +19,7 @@ static TPerformAction* RealPerformAction;
 
 // TODO: make scoped override
 thread_local bool g_forceAnimation = false;
+extern std::atomic<int64_t> g_logPlayerActionsUntil;
 
 uint8_t TP_MAKE_THISCALL(HookPerformAction, ActorMediator, TESActionData* apAction)
 {
@@ -49,6 +50,10 @@ uint8_t TP_MAKE_THISCALL(HookPerformAction, ActorMediator, TESActionData* apActi
         action.EventName = apAction->eventName.AsAscii();
         action.TargetEventName = apAction->targetEventName.AsAscii();
         action.IdleId = apAction->idleForm ? apAction->idleForm->formID : 0;
+
+        const int64_t now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        if (pActor->formID == 0x14 && now < g_logPlayerActionsUntil)
+            spdlog::info("Player action {:X} event {} idle {:X} result {}", action.ActionId, action.EventName.c_str(), action.IdleId, res);
 
         // Save for later
         if (res)

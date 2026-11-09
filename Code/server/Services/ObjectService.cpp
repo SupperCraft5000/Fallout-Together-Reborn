@@ -200,6 +200,10 @@ void ObjectService::OnPlayerJoin(const PlayerJoinEvent& acEvent) const noexcept
 
 void ObjectService::RememberWorkshopChange(const WorkshopChange& acChange) noexcept
 {
+    // Flipping a switch is an event, not a state somebody joining could use
+    if (acChange.Kind == WorkshopChange::kActivated)
+        return;
+
     const auto itor = std::find_if(
         std::begin(m_workshopChanges), std::end(m_workshopChanges),
         [&acChange](const WorkshopChange& acOther)

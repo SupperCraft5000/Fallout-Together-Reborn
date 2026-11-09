@@ -10,6 +10,7 @@ struct TESForm;
 struct UpdateEvent;
 struct DisconnectedEvent;
 struct NotifyWorkshopChange;
+struct ActivateEvent;
 
 /**
  * @brief Mirrors what players place, move and scrap in a settlement.
@@ -36,6 +37,7 @@ private:
     void OnUpdate(const UpdateEvent&) noexcept;
     void OnDisconnected(const DisconnectedEvent&) noexcept;
     void OnNotifyWorkshopChange(const NotifyWorkshopChange&) noexcept;
+    void OnActivate(const ActivateEvent&) noexcept;
 
     void SendLocalChanges() noexcept;
     void ApplyPendingChanges() noexcept;
@@ -68,8 +70,13 @@ private:
     // Objects whose power state goes to the log once the grid caught up
     Vector<DelayedCheck> m_powerChecks{};
     uint32_t m_lastWorkshopId{};
+    // Our own objects the others have a copy of
+    Vector<uint32_t> m_sharedObjects{};
+    // Activations we started for a remote player, their event must not go back out
+    Vector<uint32_t> m_remoteActivations{};
 
     entt::scoped_connection m_updateConnection;
     entt::scoped_connection m_disconnectedConnection;
     entt::scoped_connection m_notifyConnection;
+    entt::scoped_connection m_activateConnection;
 };

@@ -45,9 +45,10 @@ try {
 
     $env:TP_AUTOCONNECT = "127.0.0.1:$Port"
     $env:TP_PASSWORD = $Password
+    $env:TP_WORKSHOP_SELFTEST = '1'
     $gameProcess = Start-Process -FilePath (Join-Path $Bin 'FalloutTogether.exe') -WorkingDirectory $Bin -PassThru -ArgumentList '--exePath', "$Game\Fallout4.exe"
     $null = $gameProcess.Handle
-    Remove-Item Env:TP_AUTOCONNECT, Env:TP_PASSWORD
+    Remove-Item Env:TP_AUTOCONNECT, Env:TP_PASSWORD, Env:TP_WORKSHOP_SELFTEST
 
     $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
     $joined = $false
@@ -81,7 +82,7 @@ finally {
 $log = @(Get-Content $ClientLog -ErrorAction SilentlyContinue)
 $log | Where-Object { $_ -match 'Workshop' } | Write-Host
 # Nachgeholt wird der zusammengefasste Stand: das verschrottete Teil entsteht gar nicht erst
-$placed = if ($Late) { 3 } else { 4 }
+$placed = if ($Late) { 4 } else { 5 }
 if (@($log -match 'Workshop sync: placed').Count -ne $placed) { $failed += "Es hätten $placed Objekte entstehen müssen" }
 if (-not $Late -and -not ($log -match 'Workshop sync: moved')) { $failed += 'Verschieben fehlt' }
 # Teil, Kabel und Mast
@@ -89,6 +90,8 @@ if (-not $Late -and @($log -match 'Workshop sync: removed').Count -ne 3) { $fail
 if (-not ($log -match 'Workshop sync: .* is already here')) { $failed += 'Vorhandenes Objekt nicht erkannt' }
 if ($log -match 'Workshop sync: .*(missing|not found|could not|is not here)') { $failed += 'Fehlerzeile im Log' }
 if (-not ($log -match 'Workshop sync: wired ')) { $failed += 'Kabel fehlt' }
+if (-not ($log -match 'Workshop event wire: ')) { $failed += 'Senderseite liest das Kabel nicht' }
+if (-not $Late -and -not ($log -match 'Workshop sync: activated ')) { $failed += 'Schalter fehlt' }
 if (@($log -match 'Workshop sync: [0-9A-F]+ powered true').Count -ne 2) { $failed += 'Beide Kabel-Enden müssen Strom melden' }
 
 if ($failed) {
