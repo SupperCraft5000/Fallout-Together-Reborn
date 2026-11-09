@@ -94,6 +94,14 @@ Der Empfänger trägt das Kabel außerdem wie das Spiel ins Stromnetz der Werkba
 
 Nicht geprüft: das Erkennen beim Bauenden mit echtem Spieler, Kabel in einer Siedlung aus einem echten Spielstand, ob sichtbare Verbraucher wie Lampen angehen. Nicht enthalten: Schalter auf gebauten Objekten, Siedler-Aufgaben. Geschütze sind Actors und werden nicht als Bauteil übertragen.
 
+## Stand 2026-11-09: Bau-Sync Stufe 4, Schalter (unfertig, Commit „WIP: workshop sync changes …“)
+Vor einer Windows-Neuinstallation gesichert. Weder gebaut noch getestet.
+- **Schalter:** `WorkshopChange::kActivated` überträgt das Betätigen gebauter Objekte (`WorkshopService::OnActivate`). Weitergeleitet werden nur Objekte, die geteilt sind (`m_localToKey`, `m_sharedObjects`). `m_remoteActivations` verhindert, dass eine fremde Betätigung zurückgeschickt wird. Der Server speichert `kActivated` nicht, weil Nachzügler mit einem Ereignis nichts anfangen können.
+- **Kabel:** `WireEvent` trägt die Werkbank (`WorkshopId`). Kabel kommen jetzt auch über `QueueWorkshopEvent` an. `kBendableSplineFormType` ist von dezimal `35` auf `0x35` geändert.
+- **ObjectService:** Zur Laufzeit gebaute Objekte (`IsTemporary`) laufen nicht mehr über die normale Aktivierung, sondern nur noch über den WorkshopService.
+- **Diagnose:** Nach jedem Bauen schreibt `Animation.cpp` 60 s lang die Aktionen des Spielers ins Log („Player action …“), um zu finden, was die anderen nach dem Bauen verpassen.
+- **Test:** Der Bot baut mit `TP_WORKSHOP_SELFTEST` zusätzlich einen Schalter (`0x14583D`) und betätigt ihn. `scripts/test-workshop-ingame.ps1` erwartet 5 Bauteile (4 mit `-Late`) und prüft `Workshop event wire:` und `Workshop sync: activated`.
+
 ## Nicht getestet
 - Regressionstest 1.10.163 mit den Next-Gen-Änderungen und dem Shutdown-Hook.
 
