@@ -67,12 +67,21 @@ void StringCache::Deserialize(const StringCacheUpdate& aMessage) noexcept
     // We should only receive contiguous updates
     assert(aMessage.StartId == m_idToString.size());
 
-    for (auto& value : aMessage.Values)
+    // assert() is compiled out in release builds, so validate the untrusted StartId explicitly.
+    const size_t currentSize = m_idToString.size();
+    if (aMessage.StartId > currentSize)
+        return; // Gap in the update stream, applying it would shift all IDs.
+
+    // Skip entries we already know if the update overlaps the current cache.
+    const size_t skip = currentSize - aMessage.StartId;
+    for (size_t i = skip; i < aMessage.Values.size(); ++i)
     {
         const auto expectedId = m_idToString.size();
-        auto id = Add(value);
+        auto id = Add(aMessage.Values[i]);
 
         assert(id == expectedId);
+        (void)id;
+        (void)expectedId;
     }
 }
 
