@@ -171,8 +171,8 @@ void SaveFigure(PlayerCharacter* apPlayer, const std::string& acPath)
 
     if (auto* pNpc = Cast<TESNPC>(apPlayer->baseForm))
     {
-        // same flags as a player spawn, these carry the face
-        pNpc->MarkChanged(0x2000800);
+        // same flags as a player spawn, these carry the face and the sex (0x1000000)
+        pNpc->MarkChanged(0x3000800);
         const uint32_t changeFlags = pNpc->GetChangeFlags();
         String appearance;
         pNpc->Serialize(&appearance);
