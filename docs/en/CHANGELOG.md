@@ -1,0 +1,23 @@
+# Changes
+
+## Unreleased (planned: v0.3.0)
+Not tested in the game yet, see [STATUS.md](STATUS.md).
+
+### New
+- NPCs change owner cleanly: the server grants ownership with a version number, stale data from former owners is dropped.
+- Remote players and NPCs move more smoothly: adaptive playback instead of a fixed delay, animations are replayed.
+- Server: `--generate-config` writes an `STServer.ini` with default values.
+
+### Fixed
+- Female characters showed up male to others.
+- Memory leaks and unchecked indices in animation data from the network.
+- Crash when spawning an actor that is still loading.
+- NPCs stuttered for seconds after combat.
+- Settlement sync: a switch could swallow the next local activation after a remote one.
+- Several clients on one PC write separate logs.
+
+## v0.2.0 (2026-10-31)
+English documentation.
+
+## v0.1.0 (2026-10-30)
+First release.

@@ -1,0 +1,23 @@
+# Änderungen
+
+## Unveröffentlicht (geplant: v0.3.0)
+Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
+
+### Neu
+- NPCs wechseln den Besitzer sauber: Der Server vergibt Besitz mit Versionsnummer, veraltete Daten früherer Besitzer werden verworfen.
+- Fremde Spieler und NPCs bewegen sich flüssiger: adaptive Wiedergabe statt fester Verzögerung, Animationen werden nachgespielt.
+- Server: `--generate-config` erzeugt eine `STServer.ini` mit Standardwerten.
+
+### Behoben
+- Weibliche Figuren wurden bei den anderen männlich angezeigt.
+- Speicherlecks und ungeprüfte Indizes bei Animationsdaten aus dem Netz.
+- Absturz beim Erzeugen eines Actors, der noch lädt.
+- NPCs ruckelten nach einem Kampf mehrere Sekunden.
+- Bau-Sync: Ein Schalter konnte nach einer fremden Betätigung die nächste eigene Betätigung verschlucken.
+- Mehrere Clients auf einem PC schreiben getrennte Logs.
+
+## v0.2.0 (2026-10-31)
+Englische Dokumentation.
+
+## v0.1.0 (2026-10-30)
+Erster Release.

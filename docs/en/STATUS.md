@@ -1,4 +1,4 @@
-# Status (2026-10-31)
+# Status (2026-12-04)
 
 Playable over two PCs on Fallout 4 1.11.240 with real saves. Patch numbers below refer to the commit history, commits carry the same order, see [HISTORY.md](HISTORY.md).
 
@@ -101,6 +101,16 @@ Saved before a Windows reinstall. Not built and not tested.
 - **ObjectService:** Objects built during play (`IsTemporary`) no longer go through the normal activation, only through the WorkshopService.
 - **Diagnostics:** For 60 s after each build, `Animation.cpp` logs the player's actions ("Player action …") to find what the others miss after building.
 - **Test:** With `TP_WORKSHOP_SELFTEST` the bot also builds a switch (`0x14583D`) and flips it. `scripts/test-workshop-ingame.ps1` expects 5 pieces (4 with `-Late`) and checks `Workshop event wire:` and `Workshop sync: activated`.
+
+## Status 2026-12-04: upstream ports, ownership transfer, adaptive playback (build `86ece52f`, not tested in the game)
+Branch `port/ownership`, all targets build, `TPTests` green, bot test passed.
+- **Female characters:** showed up male to others (`MarkChanged(0x3000800)`).
+- **Stability:** animation graph managers no longer leak (RAII), animation variable indices from the network are checked, crash when spawning an actor that is still loading fixed, StringCache checks updates.
+- **NPC ownership:** the server grants ownership with a version number (`OwnershipEpoch`) instead of the client taking it optimistically. Stale state from former owners is dropped, no more duplicate owners after an actor is removed.
+- **Movement of remote characters:** adaptive playback (`PlaybackClock`) instead of a fixed 300 ms delay, animations are cached and replayed (fewer sliding NPCs). Sending without Nagle via `patches/TiltedConnect-nonagle.patch`.
+- **Settlement sync, switches:** entries in `m_remoteActivations` expire after 1 s. Before, a leftover entry could swallow the next local activation of the same object, because `Activate()` bypasses the hook.
+- **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
+- To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
 ## Not tested
 - Regression test on 1.10.163 with the Next-Gen changes and the shutdown hook.

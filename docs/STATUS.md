@@ -1,4 +1,4 @@
-# Stand (2026-10-31)
+# Stand (2026-12-04)
 
 Spielbar über zwei PCs auf Fallout 4 1.11.240 mit echten Spielständen. Die Patchnummern unten beziehen sich auf die Commit-Historie, Commits tragen dieselbe Reihenfolge.
 
@@ -101,6 +101,16 @@ Vor einer Windows-Neuinstallation gesichert. Weder gebaut noch getestet.
 - **ObjectService:** Zur Laufzeit gebaute Objekte (`IsTemporary`) laufen nicht mehr über die normale Aktivierung, sondern nur noch über den WorkshopService.
 - **Diagnose:** Nach jedem Bauen schreibt `Animation.cpp` 60 s lang die Aktionen des Spielers ins Log („Player action …“), um zu finden, was die anderen nach dem Bauen verpassen.
 - **Test:** Der Bot baut mit `TP_WORKSHOP_SELFTEST` zusätzlich einen Schalter (`0x14583D`) und betätigt ihn. `scripts/test-workshop-ingame.ps1` erwartet 5 Bauteile (4 mit `-Late`) und prüft `Workshop event wire:` und `Workshop sync: activated`.
+
+## Stand 2026-12-04: Upstream-Übernahmen, Besitzwechsel, adaptive Wiedergabe (Build `86ece52f`, im Spiel ungetestet)
+Branch `port/ownership`, alle Ziele gebaut, `TPTests` grün, Bot-Test bestanden.
+- **Weibliche Figuren:** wurden bei den anderen männlich angezeigt (`MarkChanged(0x3000800)`).
+- **Stabilität:** Animationsgraph-Manager ohne Speicherlecks (RAII), Indizes von Animationsvariablen aus dem Netz geprüft, Absturz beim Erzeugen eines noch ladenden Actors behoben, StringCache prüft Updates.
+- **Besitz von NPCs:** Der Server vergibt Besitz mit Versionsnummer (`OwnershipEpoch`) statt optimistisch im Client. Veraltete Zustände alter Besitzer werden verworfen, keine doppelten Besitzer mehr nach dem Entfernen eines Actors.
+- **Bewegung fremder Figuren:** adaptive Wiedergabe (`PlaybackClock`) statt fester 300 ms Verzögerung, Animationen werden zwischengespeichert und nachgespielt (weniger rutschende NPCs). Senden ohne Nagle über `patches/TiltedConnect-nonagle.patch`.
+- **Bau-Sync, Schalter:** Einträge in `m_remoteActivations` laufen nach 1 s ab. Vorher konnte ein liegengebliebener Eintrag die nächste eigene Betätigung desselben Objekts verschlucken, weil `Activate()` den Hook umgeht.
+- **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
+- Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
 ## Nicht getestet
 - Regressionstest 1.10.163 mit den Next-Gen-Änderungen und dem Shutdown-Hook.
