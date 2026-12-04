@@ -25,6 +25,13 @@ if (-not (Select-String -Quiet -SimpleMatch 'does not import dinput8' (Join-Path
     if ($LASTEXITCODE) { throw 'Patch für TiltedHooks fehlgeschlagen' }
 }
 
+# TiltedConnect: Code von Upstream e6f5759 (Senden ohne Nagle, Uhrsync), ohne dessen xmake.lua mit neuem Abseil-Pin
+$connect = Join-Path $Root 'Libraries\TiltedConnect'
+if (-not (Select-String -Quiet -SimpleMatch 'kUnreliableNoNagle' (Join-Path $connect 'Code\connect\include\SteamInterface.hpp'))) {
+    git -C $connect apply (Join-Path $Root 'patches\TiltedConnect-nonagle.patch')
+    if ($LASTEXITCODE) { throw 'Patch für TiltedConnect fehlgeschlagen' }
+}
+
 Set-Location $Root
 & $xmake @args
 exit $LASTEXITCODE

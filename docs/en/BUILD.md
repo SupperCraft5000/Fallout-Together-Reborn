@@ -19,7 +19,7 @@ The wrapper:
 3. pins the xmake package repository to `978015f8b308b0bc1561ab3df06de576c4a1fd5f` (2024-11-03). With newer
    package lists tiltedcore pulls in mimalloc 3.x, which gives the linker error `mi_malloc_size`,
 4. removes `NoDefaultCurrentDirectoryInExePath` (otherwise DirectXTK does not find `CompileShaders.cmd`, MSB8066),
-5. applies `patches/TiltedHooks-dinput.patch` to the submodule.
+5. applies `patches/TiltedHooks-dinput.patch` and `patches/TiltedConnect-nonagle.patch` (TiltedConnect `e6f5759` code without its new Abseil pin) to the submodules.
 
 ```powershell
 scripts\xm.ps1 config --arch=x64 --mode=releasedbg --yes --vs_sdkver=10.0.19041.0

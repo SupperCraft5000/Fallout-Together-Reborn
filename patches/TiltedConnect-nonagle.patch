@@ -1,0 +1,142 @@
+diff --git a/Code/connect/include/Client.hpp b/Code/connect/include/Client.hpp
+index 08d6e5c..1ad3c67 100644
+--- a/Code/connect/include/Client.hpp
++++ b/Code/connect/include/Client.hpp
+@@ -55,6 +55,9 @@ namespace TiltedPhoques
+         [[nodiscard]] SteamNetConnectionRealTimeStatus_t GetConnectionStatus() const noexcept;
+         [[nodiscard]] Statistics GetStatistics() const noexcept;
+         [[nodiscard]] const SynchronizedClock& GetClock() const noexcept;
++        // SteamNetworkingUtils()->GetLocalTimestamp() at which the message being consumed arrived. It may have been
++        // queued for a while before Update() picked it up, e.g. during a long frame. Only meaningful inside OnConsume().
++        [[nodiscard]] SteamNetworkingMicroseconds GetCurrentMessageReceiveTime() const noexcept;
+ 
+     private:
+ 
+@@ -70,6 +73,7 @@ namespace TiltedPhoques
+         ISteamNetworkingSockets* m_pInterface;
+         SynchronizedClock m_clock;
+         uint64_t m_lastStatisticsPoint{};
++        SteamNetworkingMicroseconds m_currentMessageReceiveTime{};
+         mutable Statistics m_currentFrame{};
+         Statistics m_previousFrame{};
+         void* m_pLoop{};
+diff --git a/Code/connect/include/SteamInterface.hpp b/Code/connect/include/SteamInterface.hpp
+index c348f8c..e16ca39 100644
+--- a/Code/connect/include/SteamInterface.hpp
++++ b/Code/connect/include/SteamInterface.hpp
+@@ -7,9 +7,21 @@ namespace TiltedPhoques
+     enum EPacketFlags
+     {
+         kReliable,
+-        kUnreliable
++        kUnreliable,
++        // Skips Nagle's algorithm: sent right away, flushing anything queued before it
++        kUnreliableNoNagle
+     };
+ 
++    [[nodiscard]] inline int ToSteamSendFlags(const EPacketFlags acPacketFlags) noexcept
++    {
++        switch (acPacketFlags)
++        {
++        case kUnreliable: return k_nSteamNetworkingSend_Unreliable;
++        case kUnreliableNoNagle: return k_nSteamNetworkingSend_UnreliableNoNagle;
++        default: return k_nSteamNetworkingSend_Reliable;
++        }
++    }
++
+     enum EConnectOpcode : uint8_t
+     {
+         kPayload = 0,
+diff --git a/Code/connect/include/SynchronizedClock.hpp b/Code/connect/include/SynchronizedClock.hpp
+index e7bf8b4..a5d9e76 100644
+--- a/Code/connect/include/SynchronizedClock.hpp
++++ b/Code/connect/include/SynchronizedClock.hpp
+@@ -9,7 +9,8 @@ namespace TiltedPhoques
+         SynchronizedClock() noexcept;
+         [[nodiscard]] uint64_t GetCurrentTick() const noexcept;
+         [[nodiscard]] bool IsSynchronized() const noexcept;
+-        void Synchronize(uint64_t aServerTick, uint32_t aPing) noexcept;
++        // aMessageAge is how long ago in ms the message carrying aServerTick arrived
++        void Synchronize(uint64_t aServerTick, uint32_t aPing, uint32_t aMessageAge = 0) noexcept;
+         void Reset() noexcept;
+         void Update() noexcept;
+ 
+diff --git a/Code/connect/src/Client.cpp b/Code/connect/src/Client.cpp
+index bec103e..b7ded81 100644
+--- a/Code/connect/src/Client.cpp
++++ b/Code/connect/src/Client.cpp
+@@ -194,6 +194,7 @@ namespace TiltedPhoques
+             m_currentFrame.RecvBytes += pIncomingMsg->GetSize();
+             m_currentFrame.UncompressedRecvBytes += pIncomingMsg->GetSize();
+ 
++            m_currentMessageReceiveTime = pIncomingMsg->GetTimeReceived();
+             HandleMessage(pIncomingMsg->GetData(), pIncomingMsg->GetSize());
+ 
+             pIncomingMsg->Release();
+@@ -222,7 +223,7 @@ namespace TiltedPhoques
+         m_currentFrame.SentBytes += apPacket->m_size;
+ 
+         m_pInterface->SendMessageToConnection(m_connection, apPacket->m_pData, apPacket->m_size,
+-            acPacketFlags == kReliable ? k_nSteamNetworkingSend_Reliable : k_nSteamNetworkingSend_Unreliable, nullptr);
++            ToSteamSendFlags(acPacketFlags), nullptr);
+     }
+ 
+     bool Client::IsConnected() const noexcept
+@@ -264,6 +265,11 @@ namespace TiltedPhoques
+         return m_clock;
+     }
+ 
++    SteamNetworkingMicroseconds Client::GetCurrentMessageReceiveTime() const noexcept
++    {
++        return m_currentMessageReceiveTime;
++    }
++
+     void Client::OnSteamNetConnectionStatusChanged(SteamNetConnectionStatusChangedCallback_t* apInfo)
+     {
+         switch (apInfo->m_info.m_eState)
+@@ -343,7 +349,10 @@ namespace TiltedPhoques
+         const auto cServerTime = google::protobuf::BigEndian::Load64(apData);
+         const auto cWasSynchronized = GetClock().IsSynchronized();
+ 
+-        m_clock.Synchronize(cServerTime, cConnectionStatus.m_nPing);
++        // The message may have waited out a long frame before Update() got to it, the server's time moved on meanwhile
++        const auto cMessageAge = (SteamNetworkingUtils()->GetLocalTimestamp() - m_currentMessageReceiveTime) / 1000;
++
++        m_clock.Synchronize(cServerTime, cConnectionStatus.m_nPing, cMessageAge > 0 ? static_cast<uint32_t>(cMessageAge) : 0u);
+ 
+         if (!cWasSynchronized)
+             OnConnected();
+diff --git a/Code/connect/src/Server.cpp b/Code/connect/src/Server.cpp
+index 6170eca..13971a6 100644
+--- a/Code/connect/src/Server.cpp
++++ b/Code/connect/src/Server.cpp
+@@ -151,7 +151,7 @@ namespace TiltedPhoques
+         }
+ 
+         m_pInterface->SendMessageToConnection(aConnectionId, apPacket->m_pData, apPacket->m_size,
+-            aPacketFlags == kReliable ? k_nSteamNetworkingSend_Reliable : k_nSteamNetworkingSend_Unreliable, nullptr);
++            ToSteamSendFlags(aPacketFlags), nullptr);
+     }
+ 
+     void Server::Kick(const ConnectionId_t aConnectionId) noexcept
+diff --git a/Code/connect/src/SynchronizedClock.cpp b/Code/connect/src/SynchronizedClock.cpp
+index 1ba20c2..b53eb41 100644
+--- a/Code/connect/src/SynchronizedClock.cpp
++++ b/Code/connect/src/SynchronizedClock.cpp
+@@ -23,14 +23,14 @@ namespace TiltedPhoques
+         return m_simulatedTick != 0;
+     }
+ 
+-    void SynchronizedClock::Synchronize(uint64_t aServerTick, uint32_t aPing) noexcept
++    void SynchronizedClock::Synchronize(uint64_t aServerTick, uint32_t aPing, uint32_t aMessageAge) noexcept
+     {
+         if (aServerTick <= m_lastServerTick)
+             return;
+ 
+         m_lastServerTick = aServerTick;
+ 
+-        const auto tripTime = aPing / 2;
++        const auto tripTime = aPing / 2 + aMessageAge;
+ 
+         m_lastSynchronizationTime = std::chrono::high_resolution_clock::now();
+ 

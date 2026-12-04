@@ -351,7 +351,6 @@ void CharacterService::OnOwnershipClaimRequest(const PacketEvent<RequestOwnershi
         notify.OwnerPlayerId = pOwner->GetId();
         notify.OwnershipEpoch = ownerComponent.OwnershipEpoch;
         notify.CurrentActorData = BuildActorData(cEntity);
-        notify.LeveledNpcPickId = view.get<CharacterComponent>(*it).LeveledNpcPickId.Id;
         acMessage.pPlayer->Send(notify);
         return;
     }
