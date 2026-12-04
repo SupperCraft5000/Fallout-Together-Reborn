@@ -23,7 +23,8 @@ The wrapper:
 
 ```powershell
 scripts\xm.ps1 config --arch=x64 --mode=releasedbg --yes --vs_sdkver=10.0.19041.0
-scripts\xm.ps1 build -y FalloutImmersiveLauncher FalloutServerRunner FalloutBot
+# xmake 2.9.5 builds one target per call
+foreach ($t in 'FalloutImmersiveLauncher', 'FalloutTogetherServer', 'FalloutServerRunner', 'FalloutBot') { scripts\xm.ps1 build -y $t }
 ```
 Output in `build\windows\x64\releasedbg\`: `FalloutTogether.exe`, `EarlyLoad.dll`, `FalloutTogetherServer.exe`,
 `FTServer.dll`, `FalloutBot.exe`.
@@ -46,7 +47,8 @@ Output in `build\windows\x64\releasedbg\`: `FalloutTogether.exe`, `EarlyLoad.dll
 ## Runtime files
 The build folder alone does not start (`libcef.dll` is missing). After building:
 ```powershell
-scripts\xm.ps1 build -y FalloutImmersiveLauncher TPProcess
+scripts\xm.ps1 build -y FalloutImmersiveLauncher
+scripts\xm.ps1 build -y TPProcess
 scripts\deploy-bin.ps1
 ```
 The script copies CEF, Crashpad and the mouse cursors next to `FalloutTogether.exe` (replaces `xmake install`).
