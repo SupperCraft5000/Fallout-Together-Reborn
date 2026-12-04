@@ -115,8 +115,8 @@ void AnimationVariables::ApplyDiff(TiltedPhoques::Buffer::Reader& aReader)
     size_t floatsSize   = TiltedPhoques::Serialization::ReadVarInt(aReader);
     auto chars = TiltedPhoques::Serialization::ReadString(aReader);
 
-    // Groessen kommen aus dem Netzwerk: gegen die tatsaechlich empfangenen Bits pruefen,
-    // sonst liest String_to_VectorBool ueber das Ende von chars hinaus.
+    // The sizes come from the network: check them against the bits actually received,
+    // otherwise String_to_VectorBool reads past the end of chars.
     const size_t cMaxBits = chars.size() * 8;
     if (booleansSize > cMaxBits || integersSize > cMaxBits || floatsSize > cMaxBits ||
         booleansSize + integersSize + floatsSize > cMaxBits)
