@@ -14,28 +14,41 @@ bool IAnimationGraphManagerHolder::SetVariableFloat(BSFixedString* apVariable, f
     return TiltedPhoques::ThisCall(InternalSetFloatVariable, this, apVariable, aValue);
 }
 
+// Skyrim only so far: these have no ported Fallout 4 addresses and return false there.
 bool IAnimationGraphManagerHolder::SetVariableInt(BSFixedString* apVariable, int32_t aValue)
 {
+#if TP_SKYRIM64
     TP_THIS_FUNCTION(TSetIntVariable, bool, IAnimationGraphManagerHolder, BSFixedString*, int32_t);
     POINTER_SKYRIMSE(TSetIntVariable, InternalSetIntVariable, 32886);
 
     return TiltedPhoques::ThisCall(InternalSetIntVariable, this, apVariable, aValue);
+#else
+    return false;
+#endif
 }
 
 bool IAnimationGraphManagerHolder::SetVariableBool(BSFixedString* apVariable, bool aValue)
 {
+#if TP_SKYRIM64
     TP_THIS_FUNCTION(TSetBoolVariable, bool, IAnimationGraphManagerHolder, BSFixedString*, bool);
     POINTER_SKYRIMSE(TSetBoolVariable, InternalSetBoolVariable, 32885);
 
     return TiltedPhoques::ThisCall(InternalSetBoolVariable, this, apVariable, aValue);
+#else
+    return false;
+#endif
 }
 
 bool IAnimationGraphManagerHolder::RevertAnimationGraphManager()
 {
+#if TP_SKYRIM64
     TP_THIS_FUNCTION(TRevertAnimationGraphManager, bool, IAnimationGraphManagerHolder);
     POINTER_SKYRIMSE(TRevertAnimationGraphManager, InternalRevertAnimationGraphManager, 32883);
 
     return TiltedPhoques::ThisCall(InternalRevertAnimationGraphManager, this);
+#else
+    return false;
+#endif
 }
 
 bool IAnimationGraphManagerHolder::IsReady()
