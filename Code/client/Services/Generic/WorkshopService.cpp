@@ -33,6 +33,8 @@ constexpr float kSameSpotRadius = 2.f;
 constexpr size_t kMaxAppliedPerFrame = 8;
 constexpr uint8_t kBendableSplineFormType = 0x35;
 constexpr double kWireSettleSeconds = 0.5;
+// A remote activation only hides the activate event of the same object for this long
+constexpr double kRemoteActivationSeconds = 1.0;
 constexpr double kPowerLogSeconds = 3.0;
 constexpr float kWireMoveTolerance = 1.f;
 
@@ -454,6 +456,7 @@ void WorkshopService::OnUpdate(const UpdateEvent& acEvent) noexcept
         ApplyPendingChanges();
         CheckLocalWires(acEvent.Delta);
         LogPower(acEvent.Delta);
+        TakeDue(m_remoteActivations, acEvent.Delta);
     }
 }
 
@@ -481,7 +484,8 @@ void WorkshopService::OnActivate(const ActivateEvent& acEvent) noexcept
 
     TESObjectREFR* pObject = acEvent.pObject;
 
-    const auto remoteItor = std::find(std::begin(m_remoteActivations), std::end(m_remoteActivations), pObject->formID);
+    const auto remoteItor = std::find_if(std::begin(m_remoteActivations), std::end(m_remoteActivations),
+                                         [pObject](const DelayedCheck& acCheck) { return acCheck.FormId == pObject->formID; });
     if (remoteItor != std::end(m_remoteActivations))
     {
         m_remoteActivations.erase(remoteItor);
@@ -711,7 +715,7 @@ void WorkshopService::ApplyChange(const WorkshopChange& acChange, TESObjectREFR*
 
     if (acChange.Kind == WorkshopChange::kActivated)
     {
-        m_remoteActivations.push_back(pObject->formID);
+        Arm(m_remoteActivations, pObject->formID, kRemoteActivationSeconds);
         pObject->Activate(PlayerCharacter::Get(), nullptr, 1, 0, 0, 0);
         spdlog::info("Workshop sync: activated {:X}", pObject->formID);
         return;

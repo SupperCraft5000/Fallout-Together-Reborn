@@ -72,8 +72,9 @@ private:
     uint32_t m_lastWorkshopId{};
     // Our own objects the others have a copy of
     Vector<uint32_t> m_sharedObjects{};
-    // Activations we started for a remote player, their event must not go back out
-    Vector<uint32_t> m_remoteActivations{};
+    // Activations we started for a remote player, their event must not go back out.
+    // They expire: Activate() calls the engine past our hook, so the event may never come.
+    Vector<DelayedCheck> m_remoteActivations{};
 
     entt::scoped_connection m_updateConnection;
     entt::scoped_connection m_disconnectedConnection;
