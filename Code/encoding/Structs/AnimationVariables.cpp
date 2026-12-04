@@ -113,13 +113,21 @@ void AnimationVariables::ApplyDiff(TiltedPhoques::Buffer::Reader& aReader)
     size_t booleansSize = TiltedPhoques::Serialization::ReadVarInt(aReader);
     size_t integersSize = TiltedPhoques::Serialization::ReadVarInt(aReader);
     size_t floatsSize   = TiltedPhoques::Serialization::ReadVarInt(aReader);
+    auto chars = TiltedPhoques::Serialization::ReadString(aReader);
+
+    // Groessen kommen aus dem Netzwerk: gegen die tatsaechlich empfangenen Bits pruefen,
+    // sonst liest String_to_VectorBool ueber das Ende von chars hinaus.
+    const size_t cMaxBits = chars.size() * 8;
+    if (booleansSize > cMaxBits || integersSize > cMaxBits || floatsSize > cMaxBits ||
+        booleansSize + integersSize + floatsSize > cMaxBits)
+        return;
+
     if (Integers.size() != integersSize)
         Integers.assign(integersSize, 0);
     if (Floats.size() != floatsSize)
         Floats.assign(floatsSize, 0.f);
     
     TiltedPhoques::Vector<bool> changedVector(booleansSize + integersSize + floatsSize);
-    auto chars = TiltedPhoques::Serialization::ReadString(aReader);
     String_to_VectorBool(chars, changedVector);
 
     Booleans.assign(changedVector.begin(), changedVector.begin() + booleansSize);
