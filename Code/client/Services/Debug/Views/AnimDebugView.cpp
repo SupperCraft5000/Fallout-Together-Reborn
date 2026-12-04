@@ -100,6 +100,17 @@ void DebugService::DrawAnimDebugView()
     BSAnimationGraphManager* pManager = nullptr;
     pActor->animationGraphHolder.GetBSAnimationGraph(&pManager);
 
+    // GetBSAnimationGraph adds a reference, this view ran every frame without releasing it
+    struct ManagerReference
+    {
+        BSAnimationGraphManager* pManager;
+        ~ManagerReference()
+        {
+            if (pManager)
+                pManager->Release();
+        }
+    } const reference{pManager};
+
     if (!pManager)
     {
         ImGui::End();

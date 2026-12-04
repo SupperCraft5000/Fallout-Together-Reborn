@@ -12,8 +12,10 @@ struct BSAnimationGraphManager
 
     void Release()
     {
+        // delete goes through the deleting destructor (flag 1), which also frees the memory with the game's allocator.
+        // Calling the destructor directly passed flag 0 and leaked the memory.
         if (InterlockedDecrement(&refCount) == 0)
-            this->~BSAnimationGraphManager();
+            delete this;
     }
 
     volatile LONG refCount;

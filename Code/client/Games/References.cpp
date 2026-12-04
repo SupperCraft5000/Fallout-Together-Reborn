@@ -184,11 +184,27 @@ void TESObjectREFR::SetRotation(float aX, float aY, float aZ) noexcept
 
 using TiltedPhoques::Serialization;
 
+namespace
+{
+// GetBSAnimationGraph adds a reference, release it on every way out (the early returns used to leak it).
+// Declared before the lock guard so the lock is released first.
+struct GraphManagerReference
+{
+    BSAnimationGraphManager* pManager;
+    ~GraphManagerReference()
+    {
+        if (pManager)
+            pManager->Release();
+    }
+};
+} // namespace
+
 void TESObjectREFR::SaveAnimationVariables(AnimationVariables& aVariables) const noexcept
 {
     BSAnimationGraphManager* pManager = nullptr;
     if (animationGraphHolder.GetBSAnimationGraph(&pManager))
     {
+        const GraphManagerReference reference{pManager};
         BSScopedLock<BSRecursiveLock> _{pManager->lock};
 
         if (pManager->animationGraphIndex < pManager->animationGraphs.size)
@@ -264,7 +280,7 @@ void TESObjectREFR::SaveAnimationVariables(AnimationVariables& aVariables) const
                 }
 #endif
 
-                if (pVariableSet->data[idx] != 0)
+                if (pVariableSet->size > idx && pVariableSet->data[idx] != 0)
                     aVariables.Booleans[i] = true;
             }
 
@@ -288,7 +304,8 @@ void TESObjectREFR::SaveAnimationVariables(AnimationVariables& aVariables) const
                 }
 #endif
 
-                aVariables.Floats[i] = *reinterpret_cast<float*>(&pVariableSet->data[idx]);
+                if (pVariableSet->size > idx)
+                    aVariables.Floats[i] = *reinterpret_cast<float*>(&pVariableSet->data[idx]);
             }
 
             for (size_t i = 0; i < pDescriptor->IntegerLookupTable.size(); ++i)
@@ -311,11 +328,10 @@ void TESObjectREFR::SaveAnimationVariables(AnimationVariables& aVariables) const
                 }
 #endif
 
-                aVariables.Integers[i] = *reinterpret_cast<uint32_t*>(&pVariableSet->data[idx]);
+                if (pVariableSet->size > idx)
+                    aVariables.Integers[i] = *reinterpret_cast<uint32_t*>(&pVariableSet->data[idx]);
             }
         }
-
-        pManager->Release();
     }
 }
 
@@ -324,6 +340,7 @@ void TESObjectREFR::LoadAnimationVariables(const AnimationVariables& aVariables)
     BSAnimationGraphManager* pManager = nullptr;
     if (animationGraphHolder.GetBSAnimationGraph(&pManager))
     {
+        const GraphManagerReference reference{pManager};
         BSScopedLock<BSRecursiveLock> _{pManager->lock};
 
         if (pManager->animationGraphIndex < pManager->animationGraphs.size)
@@ -388,7 +405,8 @@ void TESObjectREFR::LoadAnimationVariables(const AnimationVariables& aVariables)
                 }
 #endif
 
-                *reinterpret_cast<float*>(&pVariableSet->data[idx]) = aVariables.Floats.size() > i ? aVariables.Floats[i] : 0.f;
+                if (pVariableSet->size > idx)
+                    *reinterpret_cast<float*>(&pVariableSet->data[idx]) = aVariables.Floats.size() > i ? aVariables.Floats[i] : 0.f;
             }
 
             for (size_t i = 0; i < pDescriptor->IntegerLookupTable.size(); ++i)
@@ -403,11 +421,10 @@ void TESObjectREFR::LoadAnimationVariables(const AnimationVariables& aVariables)
                 }
 #endif
 
-                *reinterpret_cast<uint32_t*>(&pVariableSet->data[idx]) = aVariables.Integers.size() > i ? aVariables.Integers[i] : 0;
+                if (pVariableSet->size > idx)
+                    *reinterpret_cast<uint32_t*>(&pVariableSet->data[idx]) = aVariables.Integers.size() > i ? aVariables.Integers[i] : 0;
             }
         }
-
-        pManager->Release();
     }
 }
 
