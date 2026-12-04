@@ -61,6 +61,7 @@ void InventoryService::OnInventoryChangeEvent(const InventoryChangeEvent& acEven
         return;
 
     uint32_t serverId = 0;
+    uint32_t ownershipEpoch = acEvent.OwnershipEpoch;
     if (acEvent.OwnershipEpoch != 0)
     {
         const auto* pLocalComponent = m_world.try_get<LocalComponent>(*iter);
@@ -76,10 +77,22 @@ void InventoryService::OnInventoryChangeEvent(const InventoryChangeEvent& acEven
 
         serverId = acEvent.ServerId;
     }
+    else if (Cast<Actor>(TESForm::GetById(acEvent.FormId)))
+    {
+        // The Fallout 4 hooks queue actor changes without an owner. Events reach this on the main thread, so the owner
+        // is looked up here (the idea of upstream 21d85fa6): only actors we own at a current epoch are sent.
+        const auto* pLocalComponent = m_world.try_get<LocalComponent>(*iter);
+        if (!pLocalComponent || pLocalComponent->OwnershipEpoch == 0)
+        {
+            spdlog::debug("Discarded an inventory change for actor {:X} because it is not owned here", acEvent.FormId);
+            return;
+        }
+
+        serverId = pLocalComponent->Id;
+        ownershipEpoch = pLocalComponent->OwnershipEpoch;
+    }
     else
     {
-        if (Cast<Actor>(TESForm::GetById(acEvent.FormId)))
-            return;
 
         const std::optional<uint32_t> serverIdRes = Utils::GetServerId(*iter);
         if (!serverIdRes)
@@ -93,7 +106,7 @@ void InventoryService::OnInventoryChangeEvent(const InventoryChangeEvent& acEven
 
     RequestInventoryChanges request;
     request.ServerId = serverId;
-    request.OwnershipEpoch = acEvent.OwnershipEpoch;
+    request.OwnershipEpoch = ownershipEpoch;
     request.Item = acEvent.Item;
     request.Drop = acEvent.Drop;
     request.UpdateClients = acEvent.UpdateClients;
@@ -116,7 +129,15 @@ void InventoryService::OnEquipmentChangeEvent(const EquipmentChangeEvent& acEven
         return;
 
     const auto* pLocalComponent = m_world.try_get<LocalComponent>(*iter);
-    if (acEvent.OwnershipEpoch == 0 || !pLocalComponent || pLocalComponent->Id != acEvent.ServerId || pLocalComponent->OwnershipEpoch != acEvent.OwnershipEpoch)
+    if (!pLocalComponent || pLocalComponent->OwnershipEpoch == 0)
+    {
+        spdlog::debug("Discarded an equipment change for actor {:X} because it is not owned here", acEvent.ActorId);
+        return;
+    }
+
+    // The Fallout 4 hooks queue the change without an owner, it is looked up here on the main thread
+    // (the idea of upstream 21d85fa6). A change queued with an owner must still match it.
+    if (acEvent.OwnershipEpoch != 0 && (pLocalComponent->Id != acEvent.ServerId || pLocalComponent->OwnershipEpoch != acEvent.OwnershipEpoch))
     {
         spdlog::debug("Discarded an equipment change for actor {:X} because ownership changed after it was queued (epoch {})", acEvent.ServerId, acEvent.OwnershipEpoch);
         return;
@@ -129,8 +150,8 @@ void InventoryService::OnEquipmentChangeEvent(const EquipmentChangeEvent& acEven
     auto& modSystem = World::Get().GetModSystem();
 
     RequestEquipmentChanges request;
-    request.ServerId = acEvent.ServerId;
-    request.OwnershipEpoch = acEvent.OwnershipEpoch;
+    request.ServerId = pLocalComponent->Id;
+    request.OwnershipEpoch = pLocalComponent->OwnershipEpoch;
 
     if (!modSystem.GetServerModId(acEvent.EquipSlotId, request.EquipSlotId))
         return;
@@ -260,6 +281,10 @@ void InventoryService::OnNotifyEquipmentChanges(const NotifyEquipmentChanges& ac
 
         return;
     }
+#endif
+
+#if TP_FALLOUT4
+    auto* pObject = Cast<TESBoundObject>(pItem);
 #endif
 
     // TODO: ExtraData necessary? probably
