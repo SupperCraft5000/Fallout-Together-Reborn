@@ -95,15 +95,15 @@ Der Empfänger trägt das Kabel außerdem wie das Spiel ins Stromnetz der Werkba
 Nicht geprüft: das Erkennen beim Bauenden mit echtem Spieler, Kabel in einer Siedlung aus einem echten Spielstand, ob sichtbare Verbraucher wie Lampen angehen. Nicht enthalten: Schalter auf gebauten Objekten, Siedler-Aufgaben. Geschütze sind Actors und werden nicht als Bauteil übertragen.
 
 ## Stand 2026-11-09: Bau-Sync Stufe 4, Schalter (unfertig, Commit „WIP: workshop sync changes …“)
-Vor einer Windows-Neuinstallation gesichert. Weder gebaut noch getestet.
+Vor einer Windows-Neuinstallation gesichert. Seit 2026-12-04 gebaut und im Bot-Test grün, im Spiel ungetestet; der Fehler mit `m_remoteActivations` ist behoben (siehe unten).
 - **Schalter:** `WorkshopChange::kActivated` überträgt das Betätigen gebauter Objekte (`WorkshopService::OnActivate`). Weitergeleitet werden nur Objekte, die geteilt sind (`m_localToKey`, `m_sharedObjects`). `m_remoteActivations` verhindert, dass eine fremde Betätigung zurückgeschickt wird. Der Server speichert `kActivated` nicht, weil Nachzügler mit einem Ereignis nichts anfangen können.
 - **Kabel:** `WireEvent` trägt die Werkbank (`WorkshopId`). Kabel kommen jetzt auch über `QueueWorkshopEvent` an. `kBendableSplineFormType` ist von dezimal `35` auf `0x35` geändert.
 - **ObjectService:** Zur Laufzeit gebaute Objekte (`IsTemporary`) laufen nicht mehr über die normale Aktivierung, sondern nur noch über den WorkshopService.
 - **Diagnose:** Nach jedem Bauen schreibt `Animation.cpp` 60 s lang die Aktionen des Spielers ins Log („Player action …“), um zu finden, was die anderen nach dem Bauen verpassen.
 - **Test:** Der Bot baut mit `TP_WORKSHOP_SELFTEST` zusätzlich einen Schalter (`0x14583D`) und betätigt ihn. `scripts/test-workshop-ingame.ps1` erwartet 5 Bauteile (4 mit `-Late`) und prüft `Workshop event wire:` und `Workshop sync: activated`.
 
-## Stand 2026-12-04: Upstream-Übernahmen, Besitzwechsel, adaptive Wiedergabe (Build `86ece52f`, im Spiel ungetestet)
-Branch `port/ownership`, alle Ziele gebaut, `TPTests` grün, Bot-Test bestanden.
+## Stand 2026-12-04: Upstream-Übernahmen, Besitzwechsel, adaptive Wiedergabe (Build `d7c21df7`, im Spiel ungetestet)
+Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` grün, Bot-Test bestanden.
 - **Weibliche Figuren:** wurden bei den anderen männlich angezeigt (`MarkChanged(0x3000800)`).
 - **Stabilität:** Animationsgraph-Manager ohne Speicherlecks (RAII), Indizes von Animationsvariablen aus dem Netz geprüft, Absturz beim Erzeugen eines noch ladenden Actors behoben, StringCache prüft Updates.
 - **Besitz von NPCs:** Der Server vergibt Besitz mit Versionsnummer (`OwnershipEpoch`) statt optimistisch im Client. Veraltete Zustände alter Besitzer werden verworfen, keine doppelten Besitzer mehr nach dem Entfernen eines Actors.

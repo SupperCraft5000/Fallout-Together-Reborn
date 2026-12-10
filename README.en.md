@@ -50,6 +50,7 @@ Fallout Together Reborn is a fork of [TiltedEvolution / Tilted Online](https://g
 | [docs/en/PLAYING.md](docs/en/PLAYING.md) | Playing |
 | [docs/en/BUILD.md](docs/en/BUILD.md) | Building on Windows |
 | [docs/en/STATUS.md](docs/en/STATUS.md) | Status, open tasks, bugs |
+| [docs/en/CHANGELOG.md](docs/en/CHANGELOG.md) | Changes per version |
 | [docs/en/TESTING.md](docs/en/TESTING.md) | Tests |
 | [docs/en/PORTING.md](docs/en/PORTING.md) | New Fallout versions |
 | [docs/en/FINDINGS.md](docs/en/FINDINGS.md) | Findings about the engine |

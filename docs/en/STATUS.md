@@ -95,15 +95,15 @@ The receiving side also adds the wire to the workbench's power grid the way the 
 Not checked: detection on the builder's side with a real player, wires in a settlement from a real save, whether visible consumers such as lamps turn on. Not included: switches on built objects, settler jobs. Turrets are actors and are not transferred as parts.
 
 ## Status 2026-11-09: settlement sync stage 4, switches (unfinished, commit "WIP: workshop sync changes …")
-Saved before a Windows reinstall. Not built and not tested.
+Saved before a Windows reinstall. Built since 2026-12-04 and green in the bot test, not tested in the game; the `m_remoteActivations` bug is fixed (see below).
 - **Switches:** `WorkshopChange::kActivated` carries the activation of built objects (`WorkshopService::OnActivate`). Only shared objects are forwarded (`m_localToKey`, `m_sharedObjects`). `m_remoteActivations` keeps a remote activation from being sent back. The server does not store `kActivated`, because an event is of no use to late joiners.
 - **Wires:** `WireEvent` carries the workbench (`WorkshopId`). Wires now also arrive through `QueueWorkshopEvent`. `kBendableSplineFormType` changed from decimal `35` to `0x35`.
 - **ObjectService:** Objects built during play (`IsTemporary`) no longer go through the normal activation, only through the WorkshopService.
 - **Diagnostics:** For 60 s after each build, `Animation.cpp` logs the player's actions ("Player action …") to find what the others miss after building.
 - **Test:** With `TP_WORKSHOP_SELFTEST` the bot also builds a switch (`0x14583D`) and flips it. `scripts/test-workshop-ingame.ps1` expects 5 pieces (4 with `-Late`) and checks `Workshop event wire:` and `Workshop sync: activated`.
 
-## Status 2026-12-04: upstream ports, ownership transfer, adaptive playback (build `86ece52f`, not tested in the game)
-Branch `port/ownership`, all targets build, `TPTests` green, bot test passed.
+## Status 2026-12-04: upstream ports, ownership transfer, adaptive playback (build `d7c21df7`, not tested in the game)
+In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` green, bot test passed.
 - **Female characters:** showed up male to others (`MarkChanged(0x3000800)`).
 - **Stability:** animation graph managers no longer leak (RAII), animation variable indices from the network are checked, crash when spawning an actor that is still loading fixed, StringCache checks updates.
 - **NPC ownership:** the server grants ownership with a version number (`OwnershipEpoch`) instead of the client taking it optimistically. Stale state from former owners is dropped, no more duplicate owners after an actor is removed.

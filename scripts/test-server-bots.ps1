@@ -7,6 +7,7 @@ param(
     [int]$Seconds = 8
 )
 $ErrorActionPreference = 'Stop'
+if (-not $env:FTR_WORK) { throw 'Bitte FTR_WORK auf einen kurzen Arbeitsordner setzen, zum Beispiel C:\ftr' }
 
 $Bin = Join-Path (Split-Path $PSScriptRoot) 'build\windows\x64\releasedbg'
 $Run = "$env:FTR_WORK\server-test"
