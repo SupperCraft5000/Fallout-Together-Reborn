@@ -50,6 +50,17 @@ bool TP_MAKE_THISCALL(HookAddTarget, MagicTarget, MagicTarget::AddTargetData& ar
     if (ScopedSpellCastOverride::IsOverriden())
         return TiltedPhoques::ThisCall(RealAddTarget, apThis, arData);
 
+    // Detect life marks every living actor around the caster. Only the caster sees them, so the effect is
+    // neither synced nor applied from a remote caster's copy (upstream dev-ft 5e7dbce8)
+    if (arData.pCaster && arData.pEffectItem->pEffectSetting->eArchetype == EffectArchetypes::ArchetypeID::kDetectLife)
+    {
+        const ActorExtension* pCasterExtension = arData.pCaster->GetExtension();
+        if (pCasterExtension->IsRemotePlayer())
+            return false;
+        if (pCasterExtension->IsLocalPlayer())
+            return TiltedPhoques::ThisCall(RealAddTarget, apThis, arData);
+    }
+
     AddTargetEvent addTargetEvent{};
     addTargetEvent.TargetID = pTargetActor->formID;
     addTargetEvent.SpellID = arData.pSpell->formID;
