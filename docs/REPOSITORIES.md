@@ -47,3 +47,8 @@ scripts\sync-repos.ps1
 Nie mit `--force` synchronisieren.
 
 Upstream-Tags nicht pushen. Sie gehören zu Tilted Online und sehen sonst wie eigene Versionen aus.
+
+## Doku-Webseite (GitHub Pages)
+https://suppercraft5000.github.io/Fallout-Together-Reborn/ (Deutsch) und `/en/` (Englisch). Die Action `.github/workflows/docs.yml` baut sie bei jedem Push nach GitHub `dev`, der Doku-Dateien ändert, und läuft nur auf GitHub.
+`Tools/docs/prepare_site.py` kopiert README, die Root-Dateien und `docs/` nach `build/docs-src/de` bzw. `en` und schreibt die Links um, `Tools/docs/mkdocs.de.yml` und `mkdocs.en.yml` (MkDocs Material) legen Menü und Design fest. Neue Doku-Seiten dort im `nav` eintragen.
+Einmalig nötig: in den GitHub-Einstellungen unter Settings → Pages als Quelle „GitHub Actions“ wählen.

@@ -1,0 +1,58 @@
+site_name: Fallout Together Reborn
+site_description: Unofficial co-op for Fallout 4
+site_url: https://suppercraft5000.github.io/Fallout-Together-Reborn/en/
+repo_url: https://github.com/SupperCraft5000/Fallout-Together-Reborn
+docs_dir: ../../build/docs-src/en
+site_dir: ../../build/docs-site/en
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+  palette:
+    - scheme: slate
+      primary: amber
+      accent: light green
+
+extra:
+  alternate:
+    - name: Deutsch
+      link: /Fallout-Together-Reborn/
+      lang: de
+    - name: English
+      link: /Fallout-Together-Reborn/en/
+      lang: en
+
+markdown_extensions:
+  - tables
+  - admonition
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+  - pymdownx.highlight
+
+nav:
+  - Home: index.md
+  - Playing:
+      - Guide for players: PLAYING.md
+      - Status: STATUS.md
+      - Changes: CHANGELOG.md
+  - Development:
+      - Contributing: CONTRIBUTING.md
+      - Starting point for AI agents: AGENTS.md
+      - Starter and session flow: ARCHITECTURE.md
+      - Building: BUILD.md
+      - Testing: TESTING.md
+      - Troubleshooting: DEBUGGING.md
+      - Environment variables: ENVIRONMENT.md
+      - Porting addresses: PORTING.md
+      - Discoveries and pitfalls: FINDINGS.md
+      - Patch numbers and commits: HISTORY.md
+      - Repositories and branches: REPOSITORIES.md
+  - Legal:
+      - Credits: CREDITS.md
+      - Third-party components: THIRD-PARTY.md
