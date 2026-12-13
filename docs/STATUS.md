@@ -112,6 +112,12 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-13: Konsolenbefehle sperren (im Spiel ungetestet)
+- Neue Server-Einstellung `Gameplay:bAllowConsoleCommands` (Standard an) und Server-Befehl `ToggleConsoleCommands`. Ist sie aus, lehnt der Client getippte Konsolenbefehle ab und schreibt einen Hinweis in die Konsole; `tfc`, `tm`, `coc` bleiben erlaubt, Befehle aus Code laufen weiter (nach `dev-ft` 0698f159, 8b93da1b).
+- `ServerSettings` hat ein Feld mehr. **Protokoll geändert.** Protokolltests und Bot-Rauchtest bestanden.
+- Die Sperre wirkt **nur auf Next-Gen**: `Console::Call`, `ConsoleLog::PrintLine` und das ConsoleLog-Singleton haben keine geprüfte Old-Gen-Zuordnung und laufen über die synthetischen IDs `0xF000000E` bis `0xF0000010` (RVA `0x1036170`, `0x103C0C0`, `0x30F83B8`).
+- Im Spiel zu prüfen: Befehl bei aus/an, `tfc` und `coc` bei aus, Umschalten zur Laufzeit.
+
 ## Stand 2026-12-13: fallengelassene Gegenstände, Inventar-Schritt 3 (im Spiel ungetestet)
 - Was ein Spieler fallen lässt, liegt jetzt bei allen an derselben Stelle. Jeder Drop bekommt eine ID (`DropId` mit der Server-ID des Droppers); wer ihn aufhebt, meldet das, und die anderen löschen ihre Kopie. Der Server merkt sich bis zu 512 Drops und schickt sie Spielern, die die Zelle betreten. Heben zwei gleichzeitig auf, gilt der Erste, der Zweite gibt den Gegenstand zurück. Nach einem Server-Neustart werden Aufhebungen unbekannter Drops angenommen (nach `dev-ft` 4e1b723b, e68be612, 6189fc2a).
 - Neue Nachrichten `RequestDroppedItemPickup`, `NotifyDroppedItemPickup`, `NotifyDroppedItem`; `RequestInventoryChanges` hat `DropId` und `DropPosition`. **Protokoll geändert.** `Gameplay:bEnableItemDrops` ist für Fallout 4 jetzt standardmäßig an. Protokolltests und Bot-Rauchtest bestanden.

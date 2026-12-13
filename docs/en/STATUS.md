@@ -112,6 +112,12 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-13: turning off console commands (not tested in the game)
+- New server setting `Gameplay:bAllowConsoleCommands` (on by default) and server command `ToggleConsoleCommands`. When it is off, the client refuses typed console commands and prints a note in the console; `tfc`, `tm`, `coc` stay allowed, commands run by code still work (after `dev-ft` 0698f159, 8b93da1b).
+- `ServerSettings` has one more field. **Protocol changed.** Protocol tests and bot smoke test passed.
+- The block only works **on next-gen**: `Console::Call`, `ConsoleLog::PrintLine` and the ConsoleLog singleton have no verified old-gen mapping and use the synthetic IDs `0xF000000E` to `0xF0000010` (RVA `0x1036170`, `0x103C0C0`, `0x30F83B8`).
+- To check in the game: a command with the setting off/on, `tfc` and `coc` while off, switching at runtime.
+
 ## Status 2026-12-13: dropped items, inventory step 3 (not tested in the game)
 - What a player drops now lies in the same place for everyone. Each drop gets an id (`DropId` with the dropper's server id); whoever picks it up reports that and the others delete their copy. The server keeps up to 512 drops and sends them to players entering the cell. If two pick up at once, the first wins and the second gives the item back. After a server restart, pickups of unknown drops are accepted (after `dev-ft` 4e1b723b, e68be612, 6189fc2a).
 - New messages `RequestDroppedItemPickup`, `NotifyDroppedItemPickup`, `NotifyDroppedItem`; `RequestInventoryChanges` has `DropId` and `DropPosition`. **Protocol changed.** `Gameplay:bEnableItemDrops` is now on by default for Fallout 4. Protocol tests and bot smoke test passed.
