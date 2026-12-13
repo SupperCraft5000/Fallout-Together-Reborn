@@ -20,6 +20,7 @@ Not tested in the game yet, see [STATUS.md](STATUS.md).
 - VATS: time stood still while targeting in multiplayer, and the wrong slow motion came back after disconnecting.
 - Detect Life showed the marked targets to the other players too.
 - Achievements, tutorials, survival needs and companion affinity were synced between players.
+- Players could enter flee mode, and the engine answered dialogue for remote players (1.11.240 only).
 
 ## v0.2.0 (2026-10-31)
 English documentation.

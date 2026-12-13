@@ -117,7 +117,8 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Systemquests pro Spieler:** Erfolge, Tutorials, Survival-Bedürfnisse, Perk-Manager und Begleiter-Zuneigung werden nicht mehr synchronisiert (Liste aus `dev-ft` 8647091c).
 - Schon vorhanden: Aktivierungen temporärer Objekte werden nicht weitergeleitet (`IsTemporary()` in `ObjectService::OnActivate`).
 - Nicht übernommen: „fehlgeschlagener Quest-Start beendet die Quest für alle“ (`dev-ft` d713b85c). Unser `TESQuestStartStopEvent` kennt nur die Form-ID; die Felder `started`/`failed` wären ein ungeprüftes Engine-Layout.
-- Wartet auf Adressen (All-in-one-Address-Library mit 1.11.240): Remote-Figuren fliehen, würfeln Beute neu, antworten im Dialog, laufen lokal oder werden von der Engine bewegt (`dev-ft` e31859ee, 0a5e80bf, d71b5248).
+- Remote-Figuren (`dev-ft` d71b5248, e31859ee): Bewegen/Drehen durch die Engine und neu gewürfelte Beute waren bei uns schon gesperrt (dieselben Adressen). Neu und **nur auf Next-Gen** (1.11.240): Mitspieler fliehen nicht (`Actor::IsFleeing`, RVA `0xC823E0`), und die Engine antwortet nicht im Dialog für fremde Spieler (`AIProcess::ProcessResponse`, RVA `0xD18A40`). Beide Adressen stammen aus der All-in-one-Address-Library (NG-IDs 2230011, 2232103); eine 1.10.163-ID gibt es nicht, deshalb die synthetischen IDs `0xF0000004`/`0xF0000005`. Auf 1.10.163 bleiben die Hooks aus.
+- Zurückgestellt: Remote-Figuren laufen lokal (`dev-ft` 0a5e80bf), braucht ein ungeprüftes `bhkCharacterController`-Layout.
 - Im Spiel zu prüfen: Detect Life mit zwei Spielern, Survival-Modus, Tutorials und Begleiter.
 
 ## Stand 2026-12-12: Zielwinkel und VATS aus Upstream `dev-ft` (im Spiel ungetestet)

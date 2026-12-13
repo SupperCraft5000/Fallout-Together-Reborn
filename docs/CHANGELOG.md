@@ -20,6 +20,7 @@ Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 - VATS: Die Zeit stand beim Zielen im Mehrspieler still, und nach dem Trennen kam die falsche Zeitlupe zurück.
 - Detect Life zeigte die markierten Ziele auch den anderen Spielern.
 - Erfolge, Tutorials, Survival-Bedürfnisse und Begleiter-Zuneigung wurden zwischen den Spielern synchronisiert.
+- Mitspieler konnten in den Fluchtmodus fallen, und die Engine antwortete im Dialog für fremde Spieler (nur 1.11.240).
 
 ## v0.2.0 (2026-10-31)
 Englische Dokumentation.

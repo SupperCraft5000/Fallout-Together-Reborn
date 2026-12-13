@@ -18,7 +18,9 @@ Lies zuerst [docs/STATUS.md](docs/STATUS.md) (was geht, was offen ist), dann je 
    Hardlinks **nie beschreiben**, nur löschen und ersetzen (sonst ändert man das Original mit).
 2. Keine Spieldateien, exe, davon abgeleitete Dateien, Address-Library-`.bin` oder Fremd-Binaries committen.
 3. IDs im Code sind **echte** Old-Gen-IDs (seit Patch 0002). Neue Adressen immer als 1.10.163-ID eintragen;
-   die Portierung erzeugt die Offsets pro Version.
+   die Portierung erzeugt die Offsets pro Version. Ausnahme: Adressen, die es nur für Next-Gen gibt, bekommen eine
+   synthetische ID ab `0xF0000000` (nächste freie in `data/final-1-11-240-0.csv`) und werden nur unter
+   `VersionDb::Get().IsFallout4NextGen()` benutzt.
 4. Jede neue Adress-Zuordnungsheuristik mit `Tools/port/validate.py` (Kreuzvalidierung) prüfen.
    Falsche Adressen sind schlimmer als fehlende: lieber verwerfen als raten.
 5. Skyrim-Ziele und der Skyrim-Client sind entfernt. Die `#if TP_SKYRIM`-Blöcke im gemeinsamen Code werden nicht übersetzt und sind Altlast. `Code/encoding/Structs/Skyrim` enthält nur noch vier Header mit Animations-Kennungen, die der Fallout-Code einbindet.

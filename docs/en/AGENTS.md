@@ -18,7 +18,9 @@ Read [STATUS.md](STATUS.md) first (what works, what is open), then, depending on
    **Never write to** hard links, only delete and replace them (otherwise the original changes too).
 2. Do not commit game files, exe files, files derived from them, Address Library `.bin` files or third-party binaries.
 3. IDs in the code are **real** Old-Gen IDs (since patch 0002). Always enter new addresses as 1.10.163 IDs;
-   the port generates the offsets per version.
+   the port generates the offsets per version. Exception: addresses that only exist for next-gen get a
+   synthetic ID from `0xF0000000` (next free one in `data/final-1-11-240-0.csv`) and are only used under
+   `VersionDb::Get().IsFallout4NextGen()`.
 4. Check every new address matching heuristic with `Tools/port/validate.py` (cross-validation).
    Wrong addresses are worse than missing ones: discard rather than guess.
 5. Skyrim targets and the Skyrim client are removed. The `#if TP_SKYRIM` blocks in shared code are not compiled and are legacy. `Code/encoding/Structs/Skyrim` only contains four headers with animation identifiers that the Fallout code includes.

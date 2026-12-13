@@ -1157,6 +1157,20 @@ bool TP_MAKE_THISCALL(HookIsFleeing, Actor)
     return TiltedPhoques::ThisCall(RealIsFleeing, apThis);
 }
 
+#if TP_FALLOUT4
+TP_THIS_FUNCTION(TProcessResponse, void, AIProcess, void* apVoice, Actor* apTalkingActor, Actor* apTalkedToActor);
+static TProcessResponse* RealProcessResponse = nullptr;
+
+// Remote players speak on their own machine, don't let the engine answer for them here.
+void TP_MAKE_THISCALL(HookProcessResponse, AIProcess, void* apVoice, Actor* apTalkingActor, Actor* apTalkedToActor)
+{
+    if (apTalkingActor && apTalkingActor->GetExtension()->IsRemotePlayer())
+        return;
+
+    TiltedPhoques::ThisCall(RealProcessResponse, apThis, apVoice, apTalkingActor, apTalkedToActor);
+}
+#endif
+
 TiltedPhoques::Initializer s_referencesHooks(
     []()
     {
@@ -1238,5 +1252,22 @@ TiltedPhoques::Initializer s_referencesHooks(
         TP_HOOK(&RealForceWeather, HookForceWeather);
         TP_HOOK(&RealUpdateWeather, HookUpdateWeather);
         TP_HOOK(&RealAddDeathItems, HookAddDeathItems);
+
+#if TP_FALLOUT4
+        // Actor::IsFleeing and AIProcess::ProcessResponse have no known 1.10.163 ID. These synthetic
+        // IDs only exist in the next-gen offset table (data/final-1-11-240-0.csv), so old-gen skips the hooks.
+        if (VersionDb::Get().IsFallout4NextGen())
+        {
+            POINTER_FALLOUT4(TIsFleeing, isFleeing, 0xF0000004);
+            POINTER_FALLOUT4(TProcessResponse, processResponse, 0xF0000005);
+
+            RealIsFleeing = isFleeing.Get();
+            RealProcessResponse = processResponse.Get();
+
+            TP_HOOK(&RealIsFleeing, HookIsFleeing);
+            TP_HOOK(&RealProcessResponse, HookProcessResponse);
+        }
+#else
         TP_HOOK(&RealIsFleeing, HookIsFleeing);
+#endif
     });

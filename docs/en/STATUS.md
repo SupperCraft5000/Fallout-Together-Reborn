@@ -117,7 +117,8 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Per-player system quests:** achievements, tutorials, survival needs, perk managers and companion affinity are no longer synced (list from `dev-ft` 8647091c).
 - Already present: activations of temporary objects are not relayed (`IsTemporary()` in `ObjectService::OnActivate`).
 - Not ported: "a failed quest start ends the quest for everyone" (`dev-ft` d713b85c). Our `TESQuestStartStopEvent` only has the form ID; the `started`/`failed` fields would be an unchecked engine layout.
-- Waiting for addresses (all-in-one Address Library with 1.11.240): remote characters fleeing, rerolling loot, answering dialogue, running local movement or being moved by the engine (`dev-ft` e31859ee, 0a5e80bf, d71b5248).
+- Remote characters (`dev-ft` d71b5248, e31859ee): the engine moving/turning them and rerolling their loot was already blocked in our tree (same addresses). New and **next-gen only** (1.11.240): players don't flee (`Actor::IsFleeing`, RVA `0xC823E0`), and the engine no longer answers dialogue for remote players (`AIProcess::ProcessResponse`, RVA `0xD18A40`). Both addresses come from the all-in-one Address Library (NG IDs 2230011, 2232103); there is no 1.10.163 ID, hence the synthetic IDs `0xF0000004`/`0xF0000005`. On 1.10.163 the hooks stay off.
+- Deferred: remote characters running local movement (`dev-ft` 0a5e80bf), needs an unverified `bhkCharacterController` layout.
 - To check in the game: Detect Life with two players, survival mode, tutorials and companions.
 
 ## Status 2026-12-12: aim pitch and VATS from upstream `dev-ft` (not tested in the game)
