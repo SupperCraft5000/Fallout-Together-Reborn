@@ -439,6 +439,18 @@ void Actor::SpeakSound(const char* pFile)
     TiltedPhoques::ThisCall(RealSpeakSoundFunction, this, pFile, handle, nullptr, 0, false, nullptr, false, true, false);
 }
 
+TP_THIS_FUNCTION(TProcessTracking, void, Actor, float aDelta, NiAVObject* apHead);
+static TProcessTracking* RealProcessTracking = nullptr;
+
+// Remote players get their head track target from the owner, see InterpolationSystem (after upstream dev-ft c99b3483).
+void TP_MAKE_THISCALL(HookProcessTracking, Actor, float aDelta, NiAVObject* apHead)
+{
+    if (apThis->GetExtension()->IsRemotePlayer())
+        return;
+
+    TiltedPhoques::ThisCall(RealProcessTracking, apThis, aDelta, apHead);
+}
+
 // WeaponHandlerHelper, run by the weaponDraw and weaponSheathe animation events
 using TWeaponHandler = void(Actor*);
 static TWeaponHandler* RealWeaponDrawHandler = nullptr;
@@ -623,5 +635,10 @@ static TiltedPhoques::Initializer s_specificReferencesHooks(
             TP_HOOK(&RealRemoveItem, HookRemoveItem);
             TP_HOOK(&RealPickUpObject, HookPickUpObject);
             TP_HOOK(&RealPlayerPickUpObject, HookPlayerPickUpObject);
+
+            // Actor::ProcessTracking, vtable slot 301, PlayerCharacter does not override it
+            POINTER_FALLOUT4(TProcessTracking, s_processTracking, 0xF0000012);
+            RealProcessTracking = s_processTracking.Get();
+            TP_HOOK(&RealProcessTracking, HookProcessTracking);
         }
     });

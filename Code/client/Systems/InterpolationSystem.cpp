@@ -121,6 +121,21 @@ void InterpolationSystem::Update(Actor* apActor, InterpolationComponent& aInterp
     const auto finalX = 0.f;
     if (apActor->currentProcess && apActor->currentProcess->middleProcess)
         apActor->currentProcess->middleProcess->pitch = -pitch;
+
+    // The owner's look-at target, the local ProcessTracking is off for remote players (see Actor.cpp)
+    if (VersionDb::Get().IsFallout4NextGen() && apActor->currentProcess && apActor->currentProcess->middleProcess && apActor->GetExtension()->IsRemotePlayer())
+    {
+        if (second.HasLookAt)
+        {
+            NiPoint3 target;
+            target.x = apActor->position.x + second.LookOffset.x;
+            target.y = apActor->position.y + second.LookOffset.y;
+            target.z = apActor->position.z + second.LookOffset.z;
+            apActor->currentProcess->SetHeadTrackTarget(apActor, target);
+        }
+        else
+            apActor->currentProcess->middleProcess->lookAt = false;
+    }
 #else
     const auto finalX = pitch;
 #endif

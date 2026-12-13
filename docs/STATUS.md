@@ -112,6 +112,13 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-13: Blickrichtung (im Spiel ungetestet)
+- Der Kopf fremder Spieler folgt dorthin, wo ihr Spieler hinschaut. `Movement` trägt dazu `HasLookAt` und `LookOffset` (Abstand vom Spieler zum Blickziel). Für fremde Spieler ist die lokale Kopfsteuerung (`Actor::ProcessTracking`) aus; das Ziel setzt `AIProcess::SetLookAt` (nach `dev-ft` d0c21cb8, 711ca1b8 und dem Fallout-Teil von c99b3483).
+- **Protokoll geändert.** Protokolltests (mit Blickziel) und Bot-Rauchtest bestanden.
+- **Nur Next-Gen:** Beide Funktionen haben nur NG-IDs (2231871, 2230488), synthetisch `0xF0000011`/`0xF0000012` (RVA `0xD020F0`, `0xCAFE10`). Das Layout `MiddleProcess::lookAtLocation` (0x408) und `lookAt` (0x4AA) stammt aus CommonLibF4 und wird nur auf Next-Gen gelesen.
+- Nicht übernommen aus c99b3483: Regeneration (bräuchte den Umbau auf einen `ModActorValue`-Hook) und Erkennung (schon über `RunDetection`). Der Skyrim-Kamerafix aus 711ca1b8 hat für Fallout kein Gegenstück in dev-ft.
+- Im Spiel zu prüfen: Kopfdrehung in Third Person, nach Wechsel in First Person, in Menüs und auf Möbeln.
+
 ## Stand 2026-12-13: Konsolenbefehle sperren (im Spiel ungetestet)
 - Neue Server-Einstellung `Gameplay:bAllowConsoleCommands` (Standard an) und Server-Befehl `ToggleConsoleCommands`. Ist sie aus, lehnt der Client getippte Konsolenbefehle ab und schreibt einen Hinweis in die Konsole; `tfc`, `tm`, `coc` bleiben erlaubt, Befehle aus Code laufen weiter (nach `dev-ft` 0698f159, 8b93da1b).
 - `ServerSettings` hat ein Feld mehr. **Protokoll geändert.** Protokolltests und Bot-Rauchtest bestanden.

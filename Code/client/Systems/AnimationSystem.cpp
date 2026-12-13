@@ -133,6 +133,17 @@ void AnimationSystem::SerializeMovement(World& aWorld, Actor* apActor, Movement&
     if (apActor->currentProcess && apActor->currentProcess->middleProcess)
     {
         aMovement.Direction = apActor->currentProcess->middleProcess->direction;
+
+#if TP_FALLOUT4
+        // Where the player looks (look-at, after upstream dev-ft d0c21cb8 and c99b3483). The layout is checked for next-gen only.
+        const auto* pMiddleProcess = apActor->currentProcess->middleProcess;
+        if (VersionDb::Get().IsFallout4NextGen() && apActor == PlayerCharacter::Get() && pMiddleProcess->lookAt)
+        {
+            aMovement.HasLookAt = true;
+            aMovement.LookOffset = glm::vec3(pMiddleProcess->lookAtLocation.x - apActor->position.x, pMiddleProcess->lookAtLocation.y - apActor->position.y,
+                                             pMiddleProcess->lookAtLocation.z - apActor->position.z);
+        }
+#endif
     }
 }
 

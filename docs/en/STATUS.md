@@ -112,6 +112,13 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-13: look-at direction (not tested in the game)
+- Other players' heads follow where their player looks. `Movement` carries `HasLookAt` and `LookOffset` (from the player to the look-at target). For remote players the local head control (`Actor::ProcessTracking`) is off; `AIProcess::SetLookAt` sets the target (after `dev-ft` d0c21cb8, 711ca1b8 and the Fallout part of c99b3483).
+- **Protocol changed.** Protocol tests (with a look-at target) and bot smoke test passed.
+- **Next-gen only:** both functions only have NG IDs (2231871, 2230488), synthetic `0xF0000011`/`0xF0000012` (RVA `0xD020F0`, `0xCAFE10`). The layout `MiddleProcess::lookAtLocation` (0x408) and `lookAt` (0x4AA) comes from CommonLibF4 and is only read on next-gen.
+- Not ported from c99b3483: regen (would need the switch to a `ModActorValue` hook) and detection (already covered by `RunDetection`). The Skyrim camera fix from 711ca1b8 has no Fallout counterpart in dev-ft.
+- To check in the game: head turning in third person, after switching to first person, in menus and on furniture.
+
 ## Status 2026-12-13: turning off console commands (not tested in the game)
 - New server setting `Gameplay:bAllowConsoleCommands` (on by default) and server command `ToggleConsoleCommands`. When it is off, the client refuses typed console commands and prints a note in the console; `tfc`, `tm`, `coc` stay allowed, commands run by code still work (after `dev-ft` 0698f159, 8b93da1b).
 - `ServerSettings` has one more field. **Protocol changed.** Protocol tests and bot smoke test passed.

@@ -848,6 +848,16 @@ void AIProcess::SetWeaponBonesCulled(Actor* apActor, bool aCulled, WeaponCullTyp
     TiltedPhoques::ThisCall(setWeaponBonesCulled, this, apActor, aCulled, aType);
 }
 
+void AIProcess::SetHeadTrackTarget(Actor* apOwner, const NiPoint3& acTarget) noexcept
+{
+    if (!VersionDb::Get().IsFallout4NextGen())
+        return;
+
+    TP_THIS_FUNCTION(TSetLookAt, void, AIProcess, Actor*, const NiPoint3&);
+    POINTER_FALLOUT4(TSetLookAt, setLookAt, 0xF0000011);
+    TiltedPhoques::ThisCall(setLookAt, this, apOwner, acTarget);
+}
+
 bool Actor::IsInCombat() const noexcept
 {
     PAPYRUS_FUNCTION(bool, Actor, IsInCombat);

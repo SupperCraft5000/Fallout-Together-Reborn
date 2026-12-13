@@ -13,6 +13,8 @@ struct AIProcess
 
     void KnockExplosion(Actor* apActor, const NiPoint3* aSourceLocation, float afMagnitude);
     void SetWeaponBonesCulled(Actor* apActor, bool aCulled, WeaponCullType aType) noexcept;
+    // AIProcess::SetLookAt, next-gen only (AGENTS.md rule 3)
+    void SetHeadTrackTarget(Actor* apOwner, const NiPoint3& acTarget) noexcept;
 
     uint8_t unk0[0x8];
     MiddleProcess* middleProcess;
