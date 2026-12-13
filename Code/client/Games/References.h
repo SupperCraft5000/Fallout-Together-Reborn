@@ -13,6 +13,7 @@ namespace Settings
 int32_t* GetDifficulty() noexcept;
 float* GetGreetDistance() noexcept;
 float* GetVATSSelectTargetTimeMultiplier() noexcept;
+float* GetKillCamBaseOdds() noexcept;
 } // namespace Settings
 
 void FadeOutGame(bool aFadingOut, bool aBlackFade, float aFadeDuration, bool aRemainVisible, float aSecondsToFade) noexcept;

@@ -90,8 +90,16 @@ float* GetGreetDistance() noexcept
 #if TP_FALLOUT4
 float* GetVATSSelectTargetTimeMultiplier() noexcept
 {
+    // Points at the value of the fVATSTimeMultTargetSelect setting (name pointer follows at +8)
     POINTER_FALLOUT4(float, s_vatsSelectTargetMult, 302826);
     return s_vatsSelectTargetMult.Get();
+}
+
+float* GetKillCamBaseOdds() noexcept
+{
+    // Value of the fKillCamBaseOdds setting
+    POINTER_FALLOUT4(float, s_killCamBaseOdds, 175207);
+    return s_killCamBaseOdds.Get();
 }
 #endif
 } // namespace Settings

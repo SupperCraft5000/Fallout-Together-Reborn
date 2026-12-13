@@ -60,6 +60,19 @@ void PlayerService::OnUpdate(const UpdateEvent& acEvent) noexcept
     RunBeastFormDetection();
 }
 
+#if TP_FALLOUT4
+namespace
+{
+// VATS settings from before the first connection, so mods and INI tweaks come back after disconnecting
+struct OfflineVatsSettings
+{
+    float targetSelectTimeMult;
+    float killCamBaseOdds;
+};
+std::optional<OfflineVatsSettings> s_offlineVatsSettings;
+} // namespace
+#endif
+
 void PlayerService::OnConnected(const ConnectedEvent& acEvent) noexcept
 {
     // TODO: SkyrimTogether.esm
@@ -70,9 +83,14 @@ void PlayerService::OnConnected(const ConnectedEvent& acEvent) noexcept
     TESGlobal* pWorldEncountersEnabled = Cast<TESGlobal>(TESForm::GetById(0xB8EC1));
     pWorldEncountersEnabled->f = 0.f;
 #elif TP_FALLOUT4
-    // Makes it so that VATS doesn't slow down time
-    float* vatsTargetingMult = Settings::GetVATSSelectTargetTimeMultiplier();
-    *vatsTargetingMult = 0.f;
+    // Time keeps running for everyone else, so VATS runs at normal speed and without kill cams online.
+    // A multiplier of 0 would freeze time while targeting.
+    float* pVatsTargetingMult = Settings::GetVATSSelectTargetTimeMultiplier();
+    float* pKillCamOdds = Settings::GetKillCamBaseOdds();
+    if (!s_offlineVatsSettings)
+        s_offlineVatsSettings = OfflineVatsSettings{*pVatsTargetingMult, *pKillCamOdds};
+    *pVatsTargetingMult = 1.f;
+    *pKillCamOdds = 0.f;
 
     // TODO(ft): disable world encounters
 #endif
@@ -98,9 +116,12 @@ void PlayerService::OnDisconnected(const DisconnectedEvent& acEvent) noexcept
 #elif TP_FALLOUT4
     *greetDistance = 175.f;
 
-    // Restore VATS slow time (default is 0.04)
-    float* vatsTargetingMult = Settings::GetVATSSelectTargetTimeMultiplier();
-    *vatsTargetingMult = 0.04f;
+    // Restore VATS slow motion and kill cams (game defaults 0.08 and 0.1)
+    if (s_offlineVatsSettings)
+    {
+        *Settings::GetVATSSelectTargetTimeMultiplier() = s_offlineVatsSettings->targetSelectTimeMult;
+        *Settings::GetKillCamBaseOdds() = s_offlineVatsSettings->killCamBaseOdds;
+    }
 
     // TODO(ft): enable world encounters
 #endif

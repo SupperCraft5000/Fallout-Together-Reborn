@@ -86,7 +86,7 @@ id,name,type,real_id,rva_1_10_163,file,line
 500305,s_realSpawnNewREFR,TSpawnNewREFR,500304,0x1140B0,client/Games/ModManager.cpp,109
 1072875,s_difficulty,int32_t,1072874,0x3795C60,client/Games/References.cpp,79
 855966,s_greetDistance,float,855965,0x371B168,client/Games/References.cpp,86
-302827,s_vatsSelectTargetMult,float,302826,0x372FAA0,client/Games/References.cpp,93
+302827,s_vatsSelectTargetMult,float,302826,0x372FAA0,client/Games/References.cpp,94
 1152089,s_getRefrByHandle,TGetRefrByHandle,1152088,0x23740,client/Games/References.cpp,148
 1573131,s_getHandle,TGetHandle,1573130,0x411410,client/Games/References.cpp,162
 888642,s_nullHandle,uint32_t,888641,0x38CCE04,client/Games/References.cpp,173
@@ -165,3 +165,4 @@ id,name,type,real_id,rva_1_10_163,file,line
 898180,s_allocateExtra,TAllocate,898179,0x30D0,client/Services/Generic/WorkshopService.cpp,0
 1290995,s_constructWorkshopData,TConstruct,1290994,0xA9190,client/Services/Generic/WorkshopService.cpp,0
 787249,s_addExtra,TAddExtra,787248,0x42FA0,client/Services/Generic/WorkshopService.cpp,0
+175207,s_killCamBaseOdds,float,175207,0x3729CD8,client/Games/References.cpp,101
