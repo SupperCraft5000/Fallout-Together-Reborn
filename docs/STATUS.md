@@ -112,6 +112,10 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-13: Durchsicht der ungetesteten Ports
+- Zwei Fehler behoben: Beim Entfernen von Gegenständen über das Netz (`AddOrRemoveItem`) bekam die Engine eine negative Anzahl und entfernte nichts; das betraf fremde Inventar-Änderungen und das Zurückgeben bei abgelehntem Aufheben (wie in `dev-ft` behoben). Und beim Platzieren fremder Drops war `NEW_REFR_DATA::refrToPlace` nicht gesetzt, was die Engine abstürzen lassen konnte.
+- Offen für den Spieltest: Ob Fallout das Blickziel in First Person, Menüs und auf Möbeln einfriert wie Skyrim (dort behebt 711ca1b8 das über die Kamera).
+
 ## Stand 2026-12-13: Fallout-Namen für Schwierigkeitsstufen
 - `Gameplay:uDifficulty` und `SetDifficulty` beschreiben die Stufen mit Fallout-Namen (0 Sehr leicht bis 5 Überleben) statt Skyrim-Namen (aus `dev-ft` 782be6da). Der Rest des Commits passt nicht zu unserem Stand: Die Discord-ID für Fallout war schon da, Mod-Listen-Prüfung, Mod-Seiten-Dialog und Serverliste gibt es bei uns nicht.
 

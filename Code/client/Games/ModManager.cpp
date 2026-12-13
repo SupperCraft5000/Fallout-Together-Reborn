@@ -103,6 +103,8 @@ uint32_t ModManager::Spawn(NiPoint3& aPosition, NiPoint3& aRotation, TESObjectCE
     refrData.postion = aPosition;
     refrData.rotation = aRotation;
     refrData.baseForm = apBaseForm;
+    // Not set by the constructor, a new reference is created
+    refrData.refrToPlace = nullptr;
     refrData.parentCell = apParentCell;
     refrData.worldspace = apWorldSpace;
 

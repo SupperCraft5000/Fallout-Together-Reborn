@@ -112,6 +112,10 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-13: review of the untested ports
+- Two bugs fixed: removing items over the network (`AddOrRemoveItem`) gave the engine a negative count, so nothing was removed; this affected other players' inventory changes and giving an item back after a denied pickup (as fixed in `dev-ft`). And placing other players' drops left `NEW_REFR_DATA::refrToPlace` unset, which could crash the engine.
+- Open for the game test: whether Fallout freezes the look-at target in first person, menus and on furniture like Skyrim (711ca1b8 fixes that there through the camera).
+
 ## Status 2026-12-13: Fallout names for difficulty levels
 - `Gameplay:uDifficulty` and `SetDifficulty` describe the levels with Fallout names (0 Very Easy to 5 Survival) instead of Skyrim names (from `dev-ft` 782be6da). The rest of the commit does not fit our code: the Fallout Discord id was already there, and we have no mod list check, mod page dialog or server list.
 

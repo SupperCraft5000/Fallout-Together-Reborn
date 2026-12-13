@@ -222,7 +222,8 @@ void TESObjectREFR::AddOrRemoveItem(const Inventory::Entry& arEntry) noexcept
     {
         RemoveItemData data{};
         data.pObject = pObject;
-        data.iNumber = arEntry.Count;
+        // RemoveItemData takes the number to remove, not the signed change
+        data.iNumber = -arEntry.Count;
         // TODO(cosideci): is NONE valid?
         data.eReason = ITEM_REMOVE_REASON::IRR_NONE;
         data.pOtherContainer = nullptr;
