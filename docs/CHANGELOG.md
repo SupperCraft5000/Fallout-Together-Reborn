@@ -8,6 +8,7 @@ Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 - Fremde Spieler und NPCs bewegen sich flüssiger: adaptive Wiedergabe statt fester Verzögerung, Animationen werden nachgespielt.
 - Server: `--generate-config` erzeugt eine `STServer.ini` mit Standardwerten.
 - Fremde Spieler zielen sichtbar nach oben und unten.
+- Gezogene Waffen fremder Spieler sind sichtbar (nur 1.11.240).
 - VATS läuft im Mehrspieler in normaler Geschwindigkeit, ohne Kill-Cams.
 
 ### Behoben

@@ -841,6 +841,13 @@ void AIProcess::KnockExplosion(Actor* apActor, const NiPoint3* aSourceLocation, 
     TiltedPhoques::ThisCall(knockExplosion, this, apActor, aSourceLocation, afMagnitude);
 }
 
+void AIProcess::SetWeaponBonesCulled(Actor* apActor, bool aCulled, WeaponCullType aType) noexcept
+{
+    TP_THIS_FUNCTION(TSetWeaponBonesCulled, bool, AIProcess, const Actor*, bool, WeaponCullType);
+    POINTER_FALLOUT4(TSetWeaponBonesCulled, setWeaponBonesCulled, 397172);
+    TiltedPhoques::ThisCall(setWeaponBonesCulled, this, apActor, aCulled, aType);
+}
+
 bool Actor::IsInCombat() const noexcept
 {
     PAPYRUS_FUNCTION(bool, Actor, IsInCombat);

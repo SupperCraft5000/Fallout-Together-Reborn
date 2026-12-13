@@ -18,6 +18,7 @@
 #include <Events/DialogueEvent.h>
 
 #include <Games/Overrides.h>
+#include <AI/AIProcess.h>
 
 TP_THIS_FUNCTION(TActorConstructor, Actor*, Actor, uint8_t aUnk);
 TP_THIS_FUNCTION(TActorConstructor2, Actor*, Actor, volatile int** aRefCount, uint8_t aUnk);
@@ -435,6 +436,30 @@ void Actor::SpeakSound(const char* pFile)
     TiltedPhoques::ThisCall(RealSpeakSoundFunction, this, pFile, handle, nullptr, 0, false, nullptr, false, true, false);
 }
 
+// WeaponHandlerHelper, run by the weaponDraw and weaponSheathe animation events
+using TWeaponHandler = void(Actor*);
+static TWeaponHandler* RealWeaponDrawHandler = nullptr;
+static TWeaponHandler* RealWeaponSheatheHandler = nullptr;
+
+// The handlers only show or hide the weapon while the actor state is still mid draw or sheathe.
+// Remote actors get that state from their owner, usually already past it, so their weapon would
+// stay hidden after drawing and visible after sheathing.
+static void HookWeaponDrawHandler(Actor* apActor)
+{
+    RealWeaponDrawHandler(apActor);
+
+    if (apActor->currentProcess && apActor->GetExtension()->IsRemote())
+        apActor->currentProcess->SetWeaponBonesCulled(apActor, false, AIProcess::kWeaponCullWeaponSwitch);
+}
+
+static void HookWeaponSheatheHandler(Actor* apActor)
+{
+    RealWeaponSheatheHandler(apActor);
+
+    if (apActor->currentProcess && apActor->GetExtension()->IsRemote())
+        apActor->currentProcess->SetWeaponBonesCulled(apActor, true, AIProcess::kWeaponCullWeaponSwitch);
+}
+
 static TiltedPhoques::Initializer s_specificReferencesHooks(
     []()
     {
@@ -462,4 +487,17 @@ static TiltedPhoques::Initializer s_specificReferencesHooks(
         TP_HOOK(&RealApplyActorEffect, HookApplyActorEffect);
         TP_HOOK(&RealRunDetection, HookRunDetection);
         TP_HOOK(&RealSpeakSoundFunction, HookSpeakSoundFunction);
+
+        // The weapon draw/sheathe handlers have no known 1.10.163 ID, see AGENTS.md rule 3.
+        if (VersionDb::Get().IsFallout4NextGen())
+        {
+            POINTER_FALLOUT4(TWeaponHandler, s_weaponDrawHandler, 0xF0000006);
+            POINTER_FALLOUT4(TWeaponHandler, s_weaponSheatheHandler, 0xF0000007);
+
+            RealWeaponDrawHandler = s_weaponDrawHandler.Get();
+            RealWeaponSheatheHandler = s_weaponSheatheHandler.Get();
+
+            TP_HOOK(&RealWeaponDrawHandler, HookWeaponDrawHandler);
+            TP_HOOK(&RealWeaponSheatheHandler, HookWeaponSheatheHandler);
+        }
     });

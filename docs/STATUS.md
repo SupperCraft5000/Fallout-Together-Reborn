@@ -112,6 +112,12 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-13: gezogene Waffen fremder Spieler (im Spiel ungetestet)
+- Fremde Spieler halten ihre gezogene Waffe jetzt sichtbar in der Hand, und nach dem Wegstecken verschwindet sie wieder (nach `dev-ft` 407c7424). Die Engine blendet die Waffe nur ein oder aus, solange die Figur noch mitten im Ziehen ist; Remote-Figuren bekommen den Zustand vom Besitzer und sind meist schon weiter.
+- **Nur auf Next-Gen** (1.11.240): Die Handler für Ziehen und Wegstecken haben keine 1.10.163-ID (NG-IDs 2229545/2229546, RVA `0xC56B50`/`0xC56D60`, synthetisch `0xF0000006`/`0xF0000007`). `AIProcess::SetWeaponBonesCulled` hat die echte ID 397172 (1.10.163 `0xE7A7D0`, 1.11.240 `0xD3D0B0`, aus CommonLibF4).
+- Die Zeilennummern in `data/ids-1.10.163.csv` sind wieder aktuell.
+- Im Spiel zu prüfen: Waffe ziehen und wegstecken mit zwei Spielern.
+
 ## Stand 2026-12-13: Sperre der Extra-Daten über die Engine (im Spiel ungetestet)
 - `ExtraDataList` sperrte die `BSReadWriteLock` der Engine mit eigenem Spin-Lock-Code. Spiel-Leser kamen trotzdem hinein, ihre Freigabe konnte verloren gehen, und der nächste Schreibzugriff der Engine hing dann für immer (Spiel friert ein). Jetzt wird über die Engine-Funktionen gesperrt (nach `dev-ft` 25a0049a, dort nur für Skyrim behoben).
 - Neue IDs: 1573164 `LockForRead` (1.10.163 `0x1B10930`, 1.11.240 `0x1659400`) und 336186 `LockForWrite` (`0x1B109B0`, `0x1659480`), aus CommonLibF4 und der All-in-one-Address-Library. Die Freigaben sind wie in CommonLibF4 nachgebaut.

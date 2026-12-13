@@ -112,6 +112,12 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-13: other players' drawn weapons (not tested in the game)
+- Other players now visibly hold their drawn weapon, and it disappears again after sheathing (after `dev-ft` 407c7424). The engine only shows or hides the weapon while the character is still mid draw; remote characters get that state from their owner and are usually past it.
+- **Next-gen only** (1.11.240): the draw and sheathe handlers have no 1.10.163 ID (NG IDs 2229545/2229546, RVA `0xC56B50`/`0xC56D60`, synthetic `0xF0000006`/`0xF0000007`). `AIProcess::SetWeaponBonesCulled` has the real ID 397172 (1.10.163 `0xE7A7D0`, 1.11.240 `0xD3D0B0`, from CommonLibF4).
+- The line numbers in `data/ids-1.10.163.csv` are up to date again.
+- To check in the game: drawing and sheathing a weapon with two players.
+
 ## Status 2026-12-13: extra data locked through the engine (not tested in the game)
 - `ExtraDataList` locked the engine's `BSReadWriteLock` with its own spin-lock code. Game readers still got in, their release could be lost, and the engine's next write lock then spun forever (game freezes). It now locks through the engine's functions (after `dev-ft` 25a0049a, which only fixed Skyrim).
 - New IDs: 1573164 `LockForRead` (1.10.163 `0x1B10930`, 1.11.240 `0x1659400`) and 336186 `LockForWrite` (`0x1B109B0`, `0x1659480`), from CommonLibF4 and the all-in-one Address Library. The unlocks are rebuilt as in CommonLibF4.

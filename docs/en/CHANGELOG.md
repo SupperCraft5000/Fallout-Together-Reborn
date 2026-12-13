@@ -8,6 +8,7 @@ Not tested in the game yet, see [STATUS.md](STATUS.md).
 - Remote players and NPCs move more smoothly: adaptive playback instead of a fixed delay, animations are replayed.
 - Server: `--generate-config` writes an `STServer.ini` with default values.
 - Remote players visibly aim up and down.
+- Remote players' drawn weapons are visible (1.11.240 only).
 - VATS runs at normal speed and without kill cams in multiplayer.
 
 ### Fixed
