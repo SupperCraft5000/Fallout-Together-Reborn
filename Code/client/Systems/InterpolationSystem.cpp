@@ -111,12 +111,18 @@ void InterpolationSystem::Update(Actor* apActor, InterpolationComponent& aInterp
     const auto deltaY = TiltedPhoques::DeltaAngle(rotA.y, rotB.y, true) * delta;
     const auto deltaZ = TiltedPhoques::DeltaAngle(rotA.z, rotB.z, true) * delta;
 
+    auto pitch = TiltedPhoques::Mod(rotA.x + deltaX, float(TiltedPhoques::Pi * 2));
+    if (pitch > 0.f && pitch > float(TiltedPhoques::Pi / 2))
+        pitch -= float(TiltedPhoques::Pi * 2);
+
 #if TP_FALLOUT4
+    // The body stays upright; the aim follows the behavior graph's Pitch channel, which reads the
+    // middle process pitch (same as upstream dev-ft 5bb22994)
     const auto finalX = 0.f;
+    if (apActor->currentProcess && apActor->currentProcess->middleProcess)
+        apActor->currentProcess->middleProcess->pitch = -pitch;
 #else
-    auto finalX = TiltedPhoques::Mod(rotA.x + deltaX, float(TiltedPhoques::Pi * 2));
-    if (finalX > 0.f && finalX > float(TiltedPhoques::Pi / 2))
-        finalX -= TiltedPhoques::Pi * 2;
+    const auto finalX = pitch;
 #endif
 
     const auto finalY = TiltedPhoques::Mod(rotA.y + deltaY, float(TiltedPhoques::Pi * 2));
