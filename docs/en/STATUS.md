@@ -112,6 +112,13 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-13: sending inventory changes, step 1 (not tested in the game)
+- Until now only the receiving side existed. Hooks now report when a character gains, gives away, drops or picks up items, and when the player gets something by console, script, reward or crafting (after `dev-ft` 06da006e, f36289ae, 365c369c). `InventoryService` resolves the owner on the main thread; looting or pickpocketing someone else's character goes to its owner (`IsPlayerTransfer`).
+- `RemoveItem` caps the count at the stock, because the engine passes INT_MAX for "all". Picking up non-temporary objects is only reported to the server; the objects themselves disappear for the others through activation sync.
+- **Next-gen only** (1.11.240): `Actor::AddObjectToContainer`, `Actor::RemoveItem`, `Actor::PickUpObject`, `PlayerCharacter::PickUpObject` have no 1.10.163 ID (NG IDs 2229960, 2230239, 2229956, 2233019; synthetic `0xF0000008`–`0xF000000B`). The player case uses the existing `AddInventoryItem` hook (78185) and also works on 1.10.163.
+- Open: weapon and armor mods (`dev-ft` b50da583), dropped items visible to everyone (4e1b723b, e68be612, 6189fc2a).
+- To check in the game: trading, looting, pickpocketing, picking up, `player.additem`, companion exchange, dropping.
+
 ## Status 2026-12-13: other players' drawn weapons (not tested in the game)
 - Other players now visibly hold their drawn weapon, and it disappears again after sheathing (after `dev-ft` 407c7424). The engine only shows or hides the weapon while the character is still mid draw; remote characters get that state from their owner and are usually past it.
 - **Next-gen only** (1.11.240): the draw and sheathe handlers have no 1.10.163 ID (NG IDs 2229545/2229546, RVA `0xC56B50`/`0xC56D60`, synthetic `0xF0000006`/`0xF0000007`). `AIProcess::SetWeaponBonesCulled` has the real ID 397172 (1.10.163 `0xE7A7D0`, 1.11.240 `0xD3D0B0`, from CommonLibF4).

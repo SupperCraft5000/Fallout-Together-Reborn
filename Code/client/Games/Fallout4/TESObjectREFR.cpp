@@ -155,10 +155,19 @@ bool TP_MAKE_THISCALL(HookActivate, TESObjectREFR, TESObjectREFR* apActivator, T
 
 void TP_MAKE_THISCALL(HookAddInventoryItem, TESObjectREFR, TESBoundObject* apObject, ExtraDataList* apExtraData, uint32_t aCount, TESObjectREFR* apOldContainer, void* apUnk1, void* apUnk2)
 {
-    // TODO: ft
-#if TP_SKYRIM64
-    World::Get().GetRunner().Trigger(InventoryChangeEvent(apThis->formID));
-#endif
+    // Console and script AddItem, quest rewards and crafting add to the player here directly, without going through
+    // Actor::AddObjectToContainer (after upstream dev-ft 365c369c). Other actors are sent from that hook in Actor.cpp.
+    if (apThis == PlayerCharacter::Get() && apObject && aCount > 0 && !ScopedInventoryOverride::IsOverriden())
+    {
+        Inventory::Entry item{};
+        World::Get().GetModSystem().GetServerModId(apObject->formID, item.BaseId);
+        item.Count = static_cast<int32_t>(aCount);
+
+        InventoryChangeEvent event(apThis->formID, std::move(item));
+        event.IsPlayerTransfer = apOldContainer == PlayerCharacter::Get();
+        World::Get().GetRunner().Trigger(std::move(event));
+    }
+
     TiltedPhoques::ThisCall(RealAddInventoryItem, apThis, apObject, apExtraData, aCount, apOldContainer, apUnk1, apUnk2);
 }
 

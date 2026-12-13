@@ -112,6 +112,13 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-13: Inventar-Änderungen senden, Schritt 1 (im Spiel ungetestet)
+- Bisher kam nur die Empfangsseite an. Jetzt melden Hooks, wenn eine Figur Gegenstände bekommt, abgibt, fallen lässt oder aufhebt, und wenn der Spieler per Konsole, Skript, Belohnung oder Herstellen etwas bekommt (nach `dev-ft` 06da006e, f36289ae, 365c369c). Wem die Figur gehört, löst der `InventoryService` im Hauptthread auf; Plündern oder Taschendiebstahl bei einer fremden Figur geht an deren Besitzer (`IsPlayerTransfer`).
+- `RemoveItem` begrenzt die Anzahl auf den Bestand, weil die Engine INT_MAX für „alle“ übergibt. Aufheben nicht temporärer Objekte wird nur dem Server gemeldet, die Objekte selbst verschwinden bei den anderen über die Aktivierungs-Sync.
+- **Nur auf Next-Gen** (1.11.240): `Actor::AddObjectToContainer`, `Actor::RemoveItem`, `Actor::PickUpObject`, `PlayerCharacter::PickUpObject` haben keine 1.10.163-ID (NG-IDs 2229960, 2230239, 2229956, 2233019; synthetisch `0xF0000008`–`0xF000000B`). Der Spieler-Fall nutzt den vorhandenen Hook `AddInventoryItem` (78185) und geht auch auf 1.10.163.
+- Offen: Waffen- und Rüstungsmods (`dev-ft` b50da583), fallengelassene Gegenstände für alle sichtbar (4e1b723b, e68be612, 6189fc2a).
+- Im Spiel zu prüfen: Handel, Plündern, Taschendiebstahl, Aufheben, `player.additem`, Begleiter-Tausch, Fallenlassen.
+
 ## Stand 2026-12-13: gezogene Waffen fremder Spieler (im Spiel ungetestet)
 - Fremde Spieler halten ihre gezogene Waffe jetzt sichtbar in der Hand, und nach dem Wegstecken verschwindet sie wieder (nach `dev-ft` 407c7424). Die Engine blendet die Waffe nur ein oder aus, solange die Figur noch mitten im Ziehen ist; Remote-Figuren bekommen den Zustand vom Besitzer und sind meist schon weiter.
 - **Nur auf Next-Gen** (1.11.240): Die Handler für Ziehen und Wegstecken haben keine 1.10.163-ID (NG-IDs 2229545/2229546, RVA `0xC56B50`/`0xC56D60`, synthetisch `0xF0000006`/`0xF0000007`). `AIProcess::SetWeaponBonesCulled` hat die echte ID 397172 (1.10.163 `0xE7A7D0`, 1.11.240 `0xD3D0B0`, aus CommonLibF4).

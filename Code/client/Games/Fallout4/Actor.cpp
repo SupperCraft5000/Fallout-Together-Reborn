@@ -19,6 +19,8 @@
 
 #include <Games/Overrides.h>
 #include <AI/AIProcess.h>
+#include <Events/InventoryChangeEvent.h>
+#include <Forms/BGSInventoryList.h>
 
 TP_THIS_FUNCTION(TActorConstructor, Actor*, Actor, uint8_t aUnk);
 TP_THIS_FUNCTION(TActorConstructor2, Actor*, Actor, volatile int** aRefCount, uint8_t aUnk);
@@ -460,6 +462,118 @@ static void HookWeaponSheatheHandler(Actor* apActor)
         apActor->currentProcess->SetWeaponBonesCulled(apActor, true, AIProcess::kWeaponCullWeaponSwitch);
 }
 
+// Inventory changes of actors (after upstream dev-ft 06da006e, f36289ae and 365c369c). AI updates run on job threads,
+// so ownership is resolved when the runner hands the event to the main thread, see InventoryService.
+static void QueueActorInventoryChange(InventoryChangeEvent aEvent, TESObjectREFR* apTransferReference)
+{
+    aEvent.IsPlayerTransfer = apTransferReference && apTransferReference == PlayerCharacter::Get();
+    World::Get().GetRunner().Trigger(std::move(aEvent));
+}
+
+static Inventory::Entry MakeInventoryEntry(const TESBoundObject* apObject, int32_t aCount)
+{
+    Inventory::Entry item{};
+    World::Get().GetModSystem().GetServerModId(apObject->formID, item.BaseId);
+    item.Count = aCount;
+    return item;
+}
+
+static int64_t GetItemCount(const TESObjectREFR* apRef, const TESBoundObject* apObject)
+{
+    if (!apRef->pInventoryList)
+        return 0;
+
+    BSReadLockGuard _(apRef->pInventoryList->RWLock);
+
+    int64_t count = 0;
+    for (auto& item : apRef->pInventoryList->DataA)
+    {
+        if (item.pObject != apObject)
+            continue;
+
+        for (auto* pStack = item.spStackData; pStack; pStack = pStack->spNextStack)
+            count += pStack->uiCount;
+    }
+
+    return count;
+}
+
+TP_THIS_FUNCTION(TAddObjectToContainer, void, Actor, TESBoundObject*, ExtraDataList**, int32_t, TESObjectREFR*, TESObjectREFR::ITEM_REMOVE_REASON);
+static TAddObjectToContainer* RealAddObjectToContainer = nullptr;
+
+// Picking up, buying, crafting and transfers all end up here.
+void TP_MAKE_THISCALL(HookAddObjectToContainer, Actor, TESBoundObject* apObject, ExtraDataList** apExtra, int32_t aCount, TESObjectREFR* apOldContainer,
+                      TESObjectREFR::ITEM_REMOVE_REASON aReason)
+{
+    // The local player is sent from HookAddInventoryItem, which this also ends up in.
+    if (apObject && aCount > 0 && apThis != PlayerCharacter::Get() && !ScopedInventoryOverride::IsOverriden())
+        QueueActorInventoryChange(InventoryChangeEvent(apThis->formID, MakeInventoryEntry(apObject, aCount)), apOldContainer);
+
+    TiltedPhoques::ThisCall(RealAddObjectToContainer, apThis, apObject, apExtra, aCount, apOldContainer, aReason);
+}
+
+TP_THIS_FUNCTION(TRemoveItem, BSPointerHandle<TESObjectREFR>*, Actor, BSPointerHandle<TESObjectREFR>*, TESObjectREFR::RemoveItemData*);
+static TRemoveItem* RealRemoveItem = nullptr;
+
+BSPointerHandle<TESObjectREFR>* TP_MAKE_THISCALL(HookRemoveItem, Actor, BSPointerHandle<TESObjectREFR>* apResult, TESObjectREFR::RemoveItemData* apData)
+{
+    if (!apData || !apData->pObject || apData->iNumber <= 0 || ScopedInventoryOverride::IsOverriden())
+    {
+        ScopedEquipOverride _;
+        return TiltedPhoques::ThisCall(RealRemoveItem, apThis, apResult, apData);
+    }
+
+    const bool drop = apData->eReason == TESObjectREFR::IRR_DROPPING;
+    // The engine asks for INT_MAX to mean "all of them".
+    const auto count = static_cast<int32_t>(std::min<int64_t>(apData->iNumber, GetItemCount(apThis, apData->pObject)));
+    auto* pObject = apData->pObject;
+    auto* pOtherContainer = apData->pOtherContainer;
+
+    BSPointerHandle<TESObjectREFR>* pResult = nullptr;
+    {
+        ScopedEquipOverride _;
+        pResult = TiltedPhoques::ThisCall(RealRemoveItem, apThis, apResult, apData);
+    }
+
+    if (count > 0)
+        QueueActorInventoryChange(InventoryChangeEvent(apThis->formID, MakeInventoryEntry(pObject, -count), drop), pOtherContainer);
+
+    return pResult;
+}
+
+TP_THIS_FUNCTION(TPickUpObject, void, Actor, TESObjectREFR*, int32_t, bool);
+TP_THIS_FUNCTION(TPlayerPickUpObject, bool, Actor, TESObjectREFR*, int32_t, bool);
+static TPickUpObject* RealPickUpObject = nullptr;
+static TPlayerPickUpObject* RealPlayerPickUpObject = nullptr;
+
+// Non temporary objects exist on every client and are removed there through activation sync.
+static void QueuePickUp(Actor* apActor, TESObjectREFR* apObject, int32_t aCount)
+{
+    if (!apObject || aCount <= 0 || ScopedInventoryOverride::IsOverriden())
+        return;
+
+    auto* pBase = Cast<TESBoundObject>(apObject->baseForm);
+    if (!pBase)
+        return;
+
+    const bool updateClients = apObject->IsTemporary() && !ScopedActivateOverride::IsOverriden();
+    QueueActorInventoryChange(InventoryChangeEvent(apActor->formID, MakeInventoryEntry(pBase, aCount), false, updateClients), nullptr);
+}
+
+void TP_MAKE_THISCALL(HookPickUpObject, Actor, TESObjectREFR* apObject, int32_t aCount, bool aPlaySounds)
+{
+    QueuePickUp(apThis, apObject, aCount);
+    ScopedInventoryOverride _;
+    TiltedPhoques::ThisCall(RealPickUpObject, apThis, apObject, aCount, aPlaySounds);
+}
+
+bool TP_MAKE_THISCALL(HookPlayerPickUpObject, Actor, TESObjectREFR* apObject, int32_t aCount, bool aPlaySounds)
+{
+    QueuePickUp(apThis, apObject, aCount);
+    ScopedInventoryOverride _;
+    return TiltedPhoques::ThisCall(RealPlayerPickUpObject, apThis, apObject, aCount, aPlaySounds);
+}
+
 static TiltedPhoques::Initializer s_specificReferencesHooks(
     []()
     {
@@ -488,7 +602,7 @@ static TiltedPhoques::Initializer s_specificReferencesHooks(
         TP_HOOK(&RealRunDetection, HookRunDetection);
         TP_HOOK(&RealSpeakSoundFunction, HookSpeakSoundFunction);
 
-        // The weapon draw/sheathe handlers have no known 1.10.163 ID, see AGENTS.md rule 3.
+        // These have no known 1.10.163 ID, see AGENTS.md rule 3.
         if (VersionDb::Get().IsFallout4NextGen())
         {
             POINTER_FALLOUT4(TWeaponHandler, s_weaponDrawHandler, 0xF0000006);
@@ -499,5 +613,21 @@ static TiltedPhoques::Initializer s_specificReferencesHooks(
 
             TP_HOOK(&RealWeaponDrawHandler, HookWeaponDrawHandler);
             TP_HOOK(&RealWeaponSheatheHandler, HookWeaponSheatheHandler);
+
+            // Actor::AddObjectToContainer, Actor::RemoveItem, Actor::PickUpObject, PlayerCharacter::PickUpObject
+            POINTER_FALLOUT4(TAddObjectToContainer, s_addObjectToContainer, 0xF0000008);
+            POINTER_FALLOUT4(TRemoveItem, s_removeItem, 0xF0000009);
+            POINTER_FALLOUT4(TPickUpObject, s_pickUpObject, 0xF000000A);
+            POINTER_FALLOUT4(TPlayerPickUpObject, s_playerPickUpObject, 0xF000000B);
+
+            RealAddObjectToContainer = s_addObjectToContainer.Get();
+            RealRemoveItem = s_removeItem.Get();
+            RealPickUpObject = s_pickUpObject.Get();
+            RealPlayerPickUpObject = s_playerPickUpObject.Get();
+
+            TP_HOOK(&RealAddObjectToContainer, HookAddObjectToContainer);
+            TP_HOOK(&RealRemoveItem, HookRemoveItem);
+            TP_HOOK(&RealPickUpObject, HookPickUpObject);
+            TP_HOOK(&RealPlayerPickUpObject, HookPlayerPickUpObject);
         }
     });

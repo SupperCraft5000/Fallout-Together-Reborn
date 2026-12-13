@@ -82,14 +82,23 @@ void InventoryService::OnInventoryChangeEvent(const InventoryChangeEvent& acEven
         // The Fallout 4 hooks queue actor changes without an owner. Events reach this on the main thread, so the owner
         // is looked up here (the idea of upstream 21d85fa6): only actors we own at a current epoch are sent.
         const auto* pLocalComponent = m_world.try_get<LocalComponent>(*iter);
-        if (!pLocalComponent || pLocalComponent->OwnershipEpoch == 0)
+        const auto* pRemoteComponent = m_world.try_get<RemoteComponent>(*iter);
+        if (pLocalComponent && pLocalComponent->OwnershipEpoch != 0)
+        {
+            serverId = pLocalComponent->Id;
+            ownershipEpoch = pLocalComponent->OwnershipEpoch;
+        }
+        // The player's own changes to someone else's actor (looting, pickpocketing) are relayed to its owner.
+        else if (acEvent.IsPlayerTransfer && pRemoteComponent && pRemoteComponent->OwnershipEpoch != 0)
+        {
+            serverId = pRemoteComponent->Id;
+            ownershipEpoch = pRemoteComponent->OwnershipEpoch;
+        }
+        else
         {
             spdlog::debug("Discarded an inventory change for actor {:X} because it is not owned here", acEvent.FormId);
             return;
         }
-
-        serverId = pLocalComponent->Id;
-        ownershipEpoch = pLocalComponent->OwnershipEpoch;
     }
     else
     {
