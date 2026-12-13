@@ -166,3 +166,5 @@ id,name,type,real_id,rva_1_10_163,file,line
 1290995,s_constructWorkshopData,TConstruct,1290994,0xA9190,client/Services/Generic/WorkshopService.cpp,0
 787249,s_addExtra,TAddExtra,787248,0x42FA0,client/Services/Generic/WorkshopService.cpp,0
 175207,s_killCamBaseOdds,float,175207,0x3729CD8,client/Games/References.cpp,101
+1573164,s_lockForRead,TLock,1573164,0x1B10930,client/Games/Primitives.cpp,55
+336186,s_lockForWrite,TLock,336186,0x1B109B0,client/Games/Primitives.cpp,62

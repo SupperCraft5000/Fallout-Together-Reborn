@@ -9,14 +9,15 @@ ExtraDataList* ExtraDataList::New() noexcept
     pExtraDataList->ExtraData.pFlags = static_cast<uint8_t*>(Memory::Allocate(0x1B));
     memset(pExtraDataList->ExtraData.pFlags, 0, 0x1B);
 
-    pExtraDataList->ExtraRWLock.m_counter = pExtraDataList->ExtraRWLock.m_tid = 0;
+    pExtraDataList->ExtraRWLock.m_lock = 0;
+    pExtraDataList->ExtraRWLock.m_writerThread = 0;
 
     return pExtraDataList;
 }
 
 bool ExtraDataList::Contains(ExtraDataType aType) const
 {
-    BSScopedLock<BSRecursiveLock> _(ExtraRWLock);
+    BSReadLockGuard _(ExtraRWLock);
 
     if (ExtraData.pFlags)
     {
@@ -36,7 +37,7 @@ bool ExtraDataList::Contains(ExtraDataType aType) const
 
 BSExtraData* ExtraDataList::GetByType(ExtraDataType aType) const
 {
-    BSScopedLock<BSRecursiveLock> _(ExtraRWLock);
+    BSReadLockGuard _(ExtraRWLock);
 
     if (!Contains(aType))
         return nullptr;
@@ -55,7 +56,7 @@ bool ExtraDataList::Add(ExtraDataType aType, BSExtraData* apNewData)
     if (Contains(aType))
         return false;
 
-    BSScopedLock<BSRecursiveLock> _(ExtraRWLock);
+    BSWriteLockGuard _(ExtraRWLock);
 
     BSExtraData* pNext = ExtraData.pHead;
     ExtraData.pHead = apNewData;

@@ -112,6 +112,11 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-13: Sperre der Extra-Daten über die Engine (im Spiel ungetestet)
+- `ExtraDataList` sperrte die `BSReadWriteLock` der Engine mit eigenem Spin-Lock-Code. Spiel-Leser kamen trotzdem hinein, ihre Freigabe konnte verloren gehen, und der nächste Schreibzugriff der Engine hing dann für immer (Spiel friert ein). Jetzt wird über die Engine-Funktionen gesperrt (nach `dev-ft` 25a0049a, dort nur für Skyrim behoben).
+- Neue IDs: 1573164 `LockForRead` (1.10.163 `0x1B10930`, 1.11.240 `0x1659400`) und 336186 `LockForWrite` (`0x1B109B0`, `0x1659480`), aus CommonLibF4 und der All-in-one-Address-Library. Die Freigaben sind wie in CommonLibF4 nachgebaut.
+- Im Spiel zu prüfen: lange Sitzung ohne Einfrieren, Fraktionen, Werkstatt.
+
 ## Stand 2026-12-13: Detect Life und Systemquests aus Upstream `dev-ft` (im Spiel ungetestet)
 - **Detect Life:** Nur der Zaubernde sieht die markierten Ziele. Der Effekt wird nicht mehr synchronisiert, und die Kopie eines fremden Zaubernden wirkt nicht mehr lokal (nach `dev-ft` 5e7dbce8). `EffectSetting::eArchetype` liegt bei uns und upstream bei 0xD0.
 - **Systemquests pro Spieler:** Erfolge, Tutorials, Survival-Bedürfnisse, Perk-Manager und Begleiter-Zuneigung werden nicht mehr synchronisiert (Liste aus `dev-ft` 8647091c).

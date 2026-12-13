@@ -49,6 +49,39 @@ void BSRecursiveLock::Lock()
     }
 }
 
+void BSReadWriteLock::LockForRead() noexcept
+{
+    TP_THIS_FUNCTION(TLock, void, BSReadWriteLock);
+    POINTER_FALLOUT4(TLock, s_lockForRead, 1573164);
+    TiltedPhoques::ThisCall(s_lockForRead, this);
+}
+
+void BSReadWriteLock::LockForWrite() noexcept
+{
+    TP_THIS_FUNCTION(TLock, void, BSReadWriteLock);
+    POINTER_FALLOUT4(TLock, s_lockForWrite, 336186);
+    TiltedPhoques::ThisCall(s_lockForWrite, this);
+}
+
+// The engine inlines both unlocks, same as CommonLibF4's BSReadWriteLock.
+void BSReadWriteLock::UnlockRead() noexcept
+{
+    InterlockedDecrement(&m_lock);
+}
+
+void BSReadWriteLock::UnlockWrite() noexcept
+{
+    if (static_cast<uint32_t>(m_lock) == 0x80000001)
+    {
+        m_writerThread = 0;
+        InterlockedExchange(&m_lock, 0);
+    }
+    else
+    {
+        InterlockedDecrement(&m_lock);
+    }
+}
+
 void BSRecursiveLock::Unlock()
 {
     _mm_lfence();

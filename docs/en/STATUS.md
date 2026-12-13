@@ -112,6 +112,11 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-13: extra data locked through the engine (not tested in the game)
+- `ExtraDataList` locked the engine's `BSReadWriteLock` with its own spin-lock code. Game readers still got in, their release could be lost, and the engine's next write lock then spun forever (game freezes). It now locks through the engine's functions (after `dev-ft` 25a0049a, which only fixed Skyrim).
+- New IDs: 1573164 `LockForRead` (1.10.163 `0x1B10930`, 1.11.240 `0x1659400`) and 336186 `LockForWrite` (`0x1B109B0`, `0x1659480`), from CommonLibF4 and the all-in-one Address Library. The unlocks are rebuilt as in CommonLibF4.
+- To check in the game: long session without freezing, factions, workshop.
+
 ## Status 2026-12-13: Detect Life and system quests from upstream `dev-ft` (not tested in the game)
 - **Detect Life:** only the caster sees the marked targets. The effect is no longer synced, and a remote caster's copy no longer applies it locally (after `dev-ft` 5e7dbce8). `EffectSetting::eArchetype` is at 0xD0 in both our tree and upstream.
 - **Per-player system quests:** achievements, tutorials, survival needs, perk managers and companion affinity are no longer synced (list from `dev-ft` 8647091c).

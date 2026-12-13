@@ -25,5 +25,5 @@ struct ExtraDataList : BSIntrusiveRefCounted
     BSExtraData* GetByType(ExtraDataType type) const;
 
     BaseExtraList ExtraData;
-    mutable BSRecursiveLock ExtraRWLock; // is BSReadWriteLock
+    mutable BSReadWriteLock ExtraRWLock;
 };

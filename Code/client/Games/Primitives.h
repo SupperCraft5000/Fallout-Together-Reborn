@@ -208,6 +208,53 @@ struct BSRecursiveLock
     void Unlock();
 };
 
+// The engine's reader/writer lock. Always lock it through the engine's functions: a hand-rolled
+// spin lock lets game readers in while we hold it and can lose their release, which freezes the game.
+struct BSReadWriteLock
+{
+    volatile DWORD m_writerThread;
+    volatile LONG m_lock;
+
+    void LockForRead() noexcept;
+    void LockForWrite() noexcept;
+    void UnlockRead() noexcept;
+    void UnlockWrite() noexcept;
+};
+
+static_assert(sizeof(BSReadWriteLock) == 8);
+
+struct BSReadLockGuard
+{
+    explicit BSReadLockGuard(BSReadWriteLock& aLock) noexcept
+        : m_lock(aLock)
+    {
+        m_lock.LockForRead();
+    }
+    ~BSReadLockGuard() noexcept { m_lock.UnlockRead(); }
+
+    BSReadLockGuard(const BSReadLockGuard&) = delete;
+    BSReadLockGuard& operator=(const BSReadLockGuard&) = delete;
+
+private:
+    BSReadWriteLock& m_lock;
+};
+
+struct BSWriteLockGuard
+{
+    explicit BSWriteLockGuard(BSReadWriteLock& aLock) noexcept
+        : m_lock(aLock)
+    {
+        m_lock.LockForWrite();
+    }
+    ~BSWriteLockGuard() noexcept { m_lock.UnlockWrite(); }
+
+    BSWriteLockGuard(const BSWriteLockGuard&) = delete;
+    BSWriteLockGuard& operator=(const BSWriteLockGuard&) = delete;
+
+private:
+    BSReadWriteLock& m_lock;
+};
+
 template <class T> struct BSScopedLock
 {
     BSScopedLock(T& aLock)
@@ -324,10 +371,4 @@ template <class T, class THandle = BSUntypedPointerHandle<>> struct BSPointerHan
     operator bool() const { return handle.iBits != 0; }
 
     THandle handle{};
-};
-
-struct BSReadWriteLock
-{
-    uint32_t uiWriterThread;
-    volatile uint32_t uiLock;
 };
