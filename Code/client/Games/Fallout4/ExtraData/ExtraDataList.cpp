@@ -90,3 +90,13 @@ void ExtraDataList::SetType(ExtraDataType aType, bool aClear)
     else
         flag |= bitmask;
 }
+
+void ExtraDataList::SetCount(int16_t aCount) noexcept
+{
+    if (!VersionDb::Get().IsFallout4NextGen())
+        return;
+
+    TP_THIS_FUNCTION(TSetCount, void, ExtraDataList, int16_t);
+    POINTER_FALLOUT4(TSetCount, s_setCount, 0xF000000D);
+    TiltedPhoques::ThisCall(s_setCount, this, aCount);
+}

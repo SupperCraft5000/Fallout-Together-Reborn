@@ -20,6 +20,8 @@ struct ExtraDataList : BSIntrusiveRefCounted
     bool Remove(ExtraDataType aType, BSExtraData* apNewData);
 
     uint32_t GetCount() const;
+    // ExtraDataList::SetCount, 1 or less removes the count. Next-gen only, see AGENTS.md rule 3.
+    void SetCount(int16_t aCount) noexcept;
 
     void SetType(ExtraDataType aType, bool aClear);
     BSExtraData* GetByType(ExtraDataType type) const;

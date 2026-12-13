@@ -112,6 +112,13 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-13: dropped items, inventory step 3 (not tested in the game)
+- What a player drops now lies in the same place for everyone. Each drop gets an id (`DropId` with the dropper's server id); whoever picks it up reports that and the others delete their copy. The server keeps up to 512 drops and sends them to players entering the cell. If two pick up at once, the first wins and the second gives the item back. After a server restart, pickups of unknown drops are accepted (after `dev-ft` 4e1b723b, e68be612, 6189fc2a).
+- New messages `RequestDroppedItemPickup`, `NotifyDroppedItemPickup`, `NotifyDroppedItem`; `RequestInventoryChanges` has `DropId` and `DropPosition`. **Protocol changed.** `Gameplay:bEnableItemDrops` is now on by default for Fallout 4. Protocol tests and bot smoke test passed.
+- Other players' drops are placed with our existing placement function (500304, old-gen ID) and not saved. The stack count is set by `ExtraDataList::SetCount`, which only has a NG ID (2190125, RVA `0x27B530`, synthetic `0xF000000D`). Because sending drops depends on the next-gen-only `RemoveItem` hook, the whole feature is **next-gen only**.
+- Not ported: the dev autoconnect auto-reconnect from 6189fc2a.
+- To check in the game: dropping and picking up with two players, simultaneous pickup, entering the cell later, stacks (caps, ammo), server restart.
+
 ## Status 2026-12-13: weapon and armor mods, inventory step 2 (not tested in the game)
 - Attached mods (OMODs) are sent along: when equipping (`RequestEquipmentChanges`/`NotifyEquipmentChanges`) and in every inventory entry (`Inventory::Entry::Mods`). The receiver attaches the same mods before equipping and when adding an item (after `dev-ft` b50da583).
 - **Protocol changed:** client and server must be built from the same state. Protocol tests and bot smoke test passed.
@@ -122,7 +129,6 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - Until now only the receiving side existed. Hooks now report when a character gains, gives away, drops or picks up items, and when the player gets something by console, script, reward or crafting (after `dev-ft` 06da006e, f36289ae, 365c369c). `InventoryService` resolves the owner on the main thread; looting or pickpocketing someone else's character goes to its owner (`IsPlayerTransfer`).
 - `RemoveItem` caps the count at the stock, because the engine passes INT_MAX for "all". Picking up non-temporary objects is only reported to the server; the objects themselves disappear for the others through activation sync.
 - **Next-gen only** (1.11.240): `Actor::AddObjectToContainer`, `Actor::RemoveItem`, `Actor::PickUpObject`, `PlayerCharacter::PickUpObject` have no 1.10.163 ID (NG IDs 2229960, 2230239, 2229956, 2233019; synthetic `0xF0000008`–`0xF000000B`). The player case uses the existing `AddInventoryItem` hook (78185) and also works on 1.10.163.
-- Open: dropped items visible to everyone (4e1b723b, e68be612, 6189fc2a).
 - To check in the game: trading, looting, pickpocketing, picking up, `player.additem`, companion exchange, dropping.
 
 ## Status 2026-12-13: other players' drawn weapons (not tested in the game)

@@ -20,6 +20,7 @@
 #include <Games/Overrides.h>
 #include <AI/AIProcess.h>
 #include <Events/InventoryChangeEvent.h>
+#include <Events/DroppedItemPickupEvent.h>
 #include <Forms/BGSInventoryList.h>
 
 TP_THIS_FUNCTION(TActorConstructor, Actor*, Actor, uint8_t aUnk);
@@ -516,7 +517,16 @@ BSPointerHandle<TESObjectREFR>* TP_MAKE_THISCALL(HookRemoveItem, Actor, BSPointe
     }
 
     if (count > 0)
-        QueueActorInventoryChange(InventoryChangeEvent(apThis->formID, MakeInventoryEntry(pObject, -count), drop), pOtherContainer);
+    {
+        InventoryChangeEvent event(apThis->formID, MakeInventoryEntry(pObject, -count), drop);
+        // A drop returns the reference it put in the world
+        if (drop && pResult)
+        {
+            if (auto* pDropped = TESObjectREFR::GetByHandle(pResult->handle.iBits))
+                event.DroppedRefId = pDropped->formID;
+        }
+        QueueActorInventoryChange(std::move(event), pOtherContainer);
+    }
 
     return pResult;
 }
@@ -538,6 +548,10 @@ static void QueuePickUp(Actor* apActor, TESObjectREFR* apObject, int32_t aCount)
 
     const bool updateClients = apObject->IsTemporary() && !ScopedActivateOverride::IsOverriden();
     QueueActorInventoryChange(InventoryChangeEvent(apActor->formID, MakeInventoryEntry(pBase, aCount), false, updateClients), nullptr);
+
+    // Other clients have their own copy of a dropped item, see InventoryService
+    if (updateClients && apActor->GetExtension()->IsLocal())
+        World::Get().GetRunner().Trigger(DroppedItemPickupEvent{apObject->formID, pBase->formID, aCount});
 }
 
 void TP_MAKE_THISCALL(HookPickUpObject, Actor, TESObjectREFR* apObject, int32_t aCount, bool aPlaySounds)

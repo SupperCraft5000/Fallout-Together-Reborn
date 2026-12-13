@@ -7,6 +7,9 @@ void RequestInventoryChanges::SerializeRaw(TiltedPhoques::Buffer::Writer& aWrite
     Serialization::WriteVarInt(aWriter, OwnershipEpoch);
     Item.Serialize(aWriter);
     Serialization::WriteBool(aWriter, Drop);
+    Serialization::WriteVarInt(aWriter, DropId);
+    if (DropId)
+        DropPosition.Serialize(aWriter);
     Serialization::WriteBool(aWriter, UpdateClients);
 }
 
@@ -18,5 +21,8 @@ void RequestInventoryChanges::DeserializeRaw(TiltedPhoques::Buffer::Reader& aRea
     OwnershipEpoch = Serialization::ReadVarInt(aReader) & 0xFFFFFFFF;
     Item.Deserialize(aReader);
     Drop = Serialization::ReadBool(aReader);
+    DropId = Serialization::ReadVarInt(aReader) & 0xFFFFFFFF;
+    if (DropId)
+        DropPosition.Deserialize(aReader);
     UpdateClients = Serialization::ReadBool(aReader);
 }

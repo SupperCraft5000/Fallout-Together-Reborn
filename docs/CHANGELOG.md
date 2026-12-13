@@ -11,6 +11,7 @@ Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 - Gezogene Waffen fremder Spieler sind sichtbar (nur 1.11.240).
 - Inventar-Änderungen von Figuren und Spielern werden gesendet: Handel, Plündern, Aufheben, Fallenlassen, Konsole und Belohnungen (Figuren nur 1.11.240).
 - Angebaute Waffen- und Rüstungsmods werden synchronisiert (Anbauen nur 1.11.240). Neues Protokoll: Client und Server müssen zusammenpassen.
+- Fallengelassene Gegenstände sehen alle Spieler, und nur einer kann sie aufheben (nur 1.11.240). Server-Einstellung `Gameplay:bEnableItemDrops` ist für Fallout 4 standardmäßig an.
 - VATS läuft im Mehrspieler in normaler Geschwindigkeit, ohne Kill-Cams.
 
 ### Behoben

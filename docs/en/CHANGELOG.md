@@ -11,6 +11,7 @@ Not tested in the game yet, see [STATUS.md](STATUS.md).
 - Remote players' drawn weapons are visible (1.11.240 only).
 - Inventory changes of characters and players are sent: trading, looting, picking up, dropping, console and rewards (characters 1.11.240 only).
 - Attached weapon and armor mods are synced (attaching 1.11.240 only). New protocol: client and server must match.
+- Dropped items are visible to all players and only one can pick them up (1.11.240 only). Server setting `Gameplay:bEnableItemDrops` is on by default for Fallout 4.
 - VATS runs at normal speed and without kill cams in multiplayer.
 
 ### Fixed

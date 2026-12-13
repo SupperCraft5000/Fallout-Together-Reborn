@@ -94,6 +94,24 @@ Mod* ModManager::GetByName(const char* acpName) const noexcept
     return nullptr;
 }
 
+#if TP_FALLOUT4
+uint32_t ModManager::Spawn(NiPoint3& aPosition, NiPoint3& aRotation, TESObjectCELL* apParentCell, TESWorldSpace* apWorldSpace, TESBoundObject* apBaseForm) noexcept
+{
+    uint32_t refrHandle = 0;
+
+    NEW_REFR_DATA refrData;
+    refrData.postion = aPosition;
+    refrData.rotation = aRotation;
+    refrData.baseForm = apBaseForm;
+    refrData.parentCell = apParentCell;
+    refrData.worldspace = apWorldSpace;
+
+    TiltedPhoques::ThisCall(RealSpawnNewREFR, this, refrHandle, &refrData);
+
+    return refrHandle;
+}
+#endif
+
 TESObjectCELL* ModManager::GetCellFromCoordinates(int32_t aX, int32_t aY, TESWorldSpace* aWorldSpace, bool aSpawnCell) noexcept
 {
     TP_THIS_FUNCTION(TModManager, TESObjectCELL*, ModManager, int32_t, int32_t, TESWorldSpace*, bool);

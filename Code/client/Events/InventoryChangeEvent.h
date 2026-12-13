@@ -39,4 +39,6 @@ struct InventoryChangeEvent
     bool UpdateClients = true;
     // The item moved to or from the local player, e.g. looting or pickpocketing an actor owned by someone else
     bool IsPlayerTransfer = false;
+    // Form id of the reference a drop created, if any
+    uint32_t DroppedRefId{};
 };

@@ -112,6 +112,13 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-13: fallengelassene Gegenstände, Inventar-Schritt 3 (im Spiel ungetestet)
+- Was ein Spieler fallen lässt, liegt jetzt bei allen an derselben Stelle. Jeder Drop bekommt eine ID (`DropId` mit der Server-ID des Droppers); wer ihn aufhebt, meldet das, und die anderen löschen ihre Kopie. Der Server merkt sich bis zu 512 Drops und schickt sie Spielern, die die Zelle betreten. Heben zwei gleichzeitig auf, gilt der Erste, der Zweite gibt den Gegenstand zurück. Nach einem Server-Neustart werden Aufhebungen unbekannter Drops angenommen (nach `dev-ft` 4e1b723b, e68be612, 6189fc2a).
+- Neue Nachrichten `RequestDroppedItemPickup`, `NotifyDroppedItemPickup`, `NotifyDroppedItem`; `RequestInventoryChanges` hat `DropId` und `DropPosition`. **Protokoll geändert.** `Gameplay:bEnableItemDrops` ist für Fallout 4 jetzt standardmäßig an. Protokolltests und Bot-Rauchtest bestanden.
+- Fremde Drops werden über unsere vorhandene Funktion zum Platzieren (500304, Old-Gen-ID) angelegt und nicht gespeichert. Die Stückzahl setzt `ExtraDataList::SetCount`, das nur eine NG-ID hat (2190125, RVA `0x27B530`, synthetisch `0xF000000D`). Weil das Senden von Drops am NG-only-Hook `RemoveItem` hängt, gibt es die ganze Funktion **nur auf Next-Gen**.
+- Nicht übernommen: Auto-Reconnect des Dev-Autoconnect aus 6189fc2a.
+- Im Spiel zu prüfen: Fallenlassen und Aufheben mit zwei Spielern, gleichzeitiges Aufheben, Zelle später betreten, Stapel (Kronkorken, Munition), Server-Neustart.
+
 ## Stand 2026-12-13: Waffen- und Rüstungsmods, Inventar-Schritt 2 (im Spiel ungetestet)
 - Angebaute Mods (OMODs) werden mitgeschickt: beim Ausrüsten (`RequestEquipmentChanges`/`NotifyEquipmentChanges`) und in jedem Inventar-Eintrag (`Inventory::Entry::Mods`). Der Empfänger baut dieselben Mods an, bevor er ausrüstet, und beim Anlegen eines Gegenstands (nach `dev-ft` b50da583).
 - **Protokoll geändert:** Client und Server müssen aus demselben Stand gebaut sein. Protokolltests und Bot-Rauchtest bestanden.
@@ -122,7 +129,6 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - Bisher kam nur die Empfangsseite an. Jetzt melden Hooks, wenn eine Figur Gegenstände bekommt, abgibt, fallen lässt oder aufhebt, und wenn der Spieler per Konsole, Skript, Belohnung oder Herstellen etwas bekommt (nach `dev-ft` 06da006e, f36289ae, 365c369c). Wem die Figur gehört, löst der `InventoryService` im Hauptthread auf; Plündern oder Taschendiebstahl bei einer fremden Figur geht an deren Besitzer (`IsPlayerTransfer`).
 - `RemoveItem` begrenzt die Anzahl auf den Bestand, weil die Engine INT_MAX für „alle“ übergibt. Aufheben nicht temporärer Objekte wird nur dem Server gemeldet, die Objekte selbst verschwinden bei den anderen über die Aktivierungs-Sync.
 - **Nur auf Next-Gen** (1.11.240): `Actor::AddObjectToContainer`, `Actor::RemoveItem`, `Actor::PickUpObject`, `PlayerCharacter::PickUpObject` haben keine 1.10.163-ID (NG-IDs 2229960, 2230239, 2229956, 2233019; synthetisch `0xF0000008`–`0xF000000B`). Der Spieler-Fall nutzt den vorhandenen Hook `AddInventoryItem` (78185) und geht auch auf 1.10.163.
-- Offen: fallengelassene Gegenstände für alle sichtbar (4e1b723b, e68be612, 6189fc2a).
 - Im Spiel zu prüfen: Handel, Plündern, Taschendiebstahl, Aufheben, `player.additem`, Begleiter-Tausch, Fallenlassen.
 
 ## Stand 2026-12-13: gezogene Waffen fremder Spieler (im Spiel ungetestet)

@@ -54,6 +54,7 @@ enum ClientOpcode : unsigned char
     kSetTimeCommandRequest,
     kRequestWorkshopChange,
     kRequestActionEvents,
+    kRequestDroppedItemPickup,
     kClientOpcodeMax
 };
 
@@ -114,5 +115,7 @@ enum ServerOpcode : unsigned char
     kNotifySetTimeResult,
     kNotifyWorkshopChange,
     kNotifyActionEvents,
+    kNotifyDroppedItemPickup,
+    kNotifyDroppedItem,
     kServerOpcodeMax
 };
