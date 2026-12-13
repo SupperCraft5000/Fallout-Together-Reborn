@@ -10,6 +10,7 @@ Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 - Fremde Spieler zielen sichtbar nach oben und unten.
 - Gezogene Waffen fremder Spieler sind sichtbar (nur 1.11.240).
 - Inventar-Änderungen von Figuren und Spielern werden gesendet: Handel, Plündern, Aufheben, Fallenlassen, Konsole und Belohnungen (Figuren nur 1.11.240).
+- Angebaute Waffen- und Rüstungsmods werden synchronisiert (Anbauen nur 1.11.240). Neues Protokoll: Client und Server müssen zusammenpassen.
 - VATS läuft im Mehrspieler in normaler Geschwindigkeit, ohne Kill-Cams.
 
 ### Behoben

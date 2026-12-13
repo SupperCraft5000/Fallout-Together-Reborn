@@ -9,6 +9,7 @@ enum class ExtraDataType : uint8_t
 {
     None = 0,
     LeveledCreature = 0x2D,
+    ObjectInstance = 0x35, // BGSObjectInstanceExtra
     Faction = 0x5B,
     Soul = 0x9C,
     BendableSplineParams = 0xB4,

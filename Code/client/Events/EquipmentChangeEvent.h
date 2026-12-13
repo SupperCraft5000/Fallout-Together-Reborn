@@ -15,4 +15,6 @@ struct EquipmentChangeEvent
     bool IsSpell = false;
     bool IsShout = false;
     bool IsAmmo = false;
+    // Object mods (OMODs) of the equipped item
+    Vector<uint32_t> Mods{};
 };

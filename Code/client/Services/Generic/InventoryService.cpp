@@ -173,6 +173,8 @@ void InventoryService::OnEquipmentChangeEvent(const EquipmentChangeEvent& acEven
     request.IsShout = acEvent.IsShout;
     request.IsAmmo = acEvent.IsAmmo;
     request.CurrentInventory = pActor->GetEquipment();
+    for (const uint32_t modId : acEvent.Mods)
+        modSystem.GetServerModId(modId, request.Mods.emplace_back());
 
     m_transport.Send(request);
 
@@ -329,6 +331,18 @@ void InventoryService::OnNotifyEquipmentChanges(const NotifyEquipmentChanges& ac
         }
 #elif TP_FALLOUT4
         // TODO(cosideci): same armor trick required for fallout 4?
+        // A modded item needs the same mods here, the engine only attaches them to a single carried item
+        if (pObject && !acMessage.Mods.empty())
+        {
+            if (!pActor->GetItemCountInInventory(pObject))
+            {
+                ScopedInventoryOverride _;
+                ExtraDataList list{};
+                pActor->AddObjectToContainer(pObject, &list, 1, nullptr);
+            }
+            pActor->AttachItemMods(pObject, acMessage.Mods);
+        }
+
         BGSObjectInstance object(pObject, nullptr);
         EquipManager::Get()->EquipObject(pActor, object, 0, acMessage.Count, nullptr, false, true, false, false, false);
 #endif

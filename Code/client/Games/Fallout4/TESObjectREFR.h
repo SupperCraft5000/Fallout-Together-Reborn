@@ -208,6 +208,12 @@ struct TESObjectREFR : TESForm
     Inventory GetInventory() const noexcept;
     void SetInventory(const Inventory& acContainer) noexcept;
     void AddOrRemoveItem(const Inventory::Entry& arEntry) noexcept;
+    int64_t GetItemCountInInventory(const TESBoundObject* apObject) const noexcept;
+
+    // Object mods (OMODs) of an inventory stack, and attaching mods to a single carried item.
+    static Vector<uint32_t> GetStackMods(const BGSInventoryItem::Stack* apStack) noexcept;
+    Vector<uint32_t> GetItemMods(const TESBoundObject* apItem, uint32_t aStackId) const noexcept;
+    void AttachItemMods(TESBoundObject* apItem, const Vector<GameId>& acMods) noexcept;
 
 public:
     BSHandleRefObject handleRefObject;

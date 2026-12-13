@@ -83,6 +83,7 @@ void* TP_MAKE_THISCALL(EquipHook, EquipManager, Actor* apActor, BGSObjectInstanc
         evt.ActorId = apActor->formID;
         evt.Count = arParams.uiNumber;
         evt.ItemId = apItem->pObject->formID;
+        evt.Mods = apActor->GetItemMods(Cast<TESBoundObject>(apItem->pObject), arParams.uiStackID);
         // TODO: equip slot stuff
         // evt.EquipSlotId
 

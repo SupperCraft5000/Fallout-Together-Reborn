@@ -112,11 +112,17 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-13: Waffen- und Rüstungsmods, Inventar-Schritt 2 (im Spiel ungetestet)
+- Angebaute Mods (OMODs) werden mitgeschickt: beim Ausrüsten (`RequestEquipmentChanges`/`NotifyEquipmentChanges`) und in jedem Inventar-Eintrag (`Inventory::Entry::Mods`). Der Empfänger baut dieselben Mods an, bevor er ausrüstet, und beim Anlegen eines Gegenstands (nach `dev-ft` b50da583).
+- **Protokoll geändert:** Client und Server müssen aus demselben Stand gebaut sein. Protokolltests und Bot-Rauchtest bestanden.
+- Mods lesen geht auf beiden Versionen, das Layout (`BGSObjectInstanceExtra::values` bei 0x18, `BSTDataBuffer` mit Block-Tabelle hinter den Daten, Extra-Typ 0x35) ist aus CommonLibF4. Anbauen nutzt die Papyrus-Hilfsfunktion von `AttachModToInventoryItem`, die nur eine NG-ID hat (2254249, RVA `0x1180DE0`, synthetisch `0xF000000C`), also **nur auf Next-Gen**. Wie Papyrus baut sie nur an einzelne Gegenstände an.
+- Im Spiel zu prüfen: modifizierte Waffe und Rüstung ziehen und anlegen, Inventar fremder Spieler nach dem Beitreten.
+
 ## Stand 2026-12-13: Inventar-Änderungen senden, Schritt 1 (im Spiel ungetestet)
 - Bisher kam nur die Empfangsseite an. Jetzt melden Hooks, wenn eine Figur Gegenstände bekommt, abgibt, fallen lässt oder aufhebt, und wenn der Spieler per Konsole, Skript, Belohnung oder Herstellen etwas bekommt (nach `dev-ft` 06da006e, f36289ae, 365c369c). Wem die Figur gehört, löst der `InventoryService` im Hauptthread auf; Plündern oder Taschendiebstahl bei einer fremden Figur geht an deren Besitzer (`IsPlayerTransfer`).
 - `RemoveItem` begrenzt die Anzahl auf den Bestand, weil die Engine INT_MAX für „alle“ übergibt. Aufheben nicht temporärer Objekte wird nur dem Server gemeldet, die Objekte selbst verschwinden bei den anderen über die Aktivierungs-Sync.
 - **Nur auf Next-Gen** (1.11.240): `Actor::AddObjectToContainer`, `Actor::RemoveItem`, `Actor::PickUpObject`, `PlayerCharacter::PickUpObject` haben keine 1.10.163-ID (NG-IDs 2229960, 2230239, 2229956, 2233019; synthetisch `0xF0000008`–`0xF000000B`). Der Spieler-Fall nutzt den vorhandenen Hook `AddInventoryItem` (78185) und geht auch auf 1.10.163.
-- Offen: Waffen- und Rüstungsmods (`dev-ft` b50da583), fallengelassene Gegenstände für alle sichtbar (4e1b723b, e68be612, 6189fc2a).
+- Offen: fallengelassene Gegenstände für alle sichtbar (4e1b723b, e68be612, 6189fc2a).
 - Im Spiel zu prüfen: Handel, Plündern, Taschendiebstahl, Aufheben, `player.additem`, Begleiter-Tausch, Fallenlassen.
 
 ## Stand 2026-12-13: gezogene Waffen fremder Spieler (im Spiel ungetestet)

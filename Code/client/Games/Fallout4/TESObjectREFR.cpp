@@ -51,6 +51,9 @@ Inventory TESObjectREFR::GetInventory() const noexcept
             if (pStack->usFlags != BGSInventoryItem::Stack::Flag::INV_SLOT_INDEX_1)
                 entry.ExtraWorn = true;
 
+            for (const uint32_t modId : GetStackMods(pStack))
+                modSystem.GetServerModId(modId, entry.Mods.emplace_back());
+
             inventory.Entries.push_back(std::move(entry));
         }
     }
@@ -78,6 +81,116 @@ void TESObjectREFR::RemoveAllItems() noexcept
     s_removeAllItems(nullptr, nullptr, this, nullptr, false);
 }
 
+int64_t TESObjectREFR::GetItemCountInInventory(const TESBoundObject* apObject) const noexcept
+{
+    if (!pInventoryList || !apObject)
+        return 0;
+
+    BSReadLockGuard _(pInventoryList->RWLock);
+
+    int64_t count = 0;
+    for (auto& item : pInventoryList->DataA)
+    {
+        if (item.pObject != apObject)
+            continue;
+
+        for (auto* pStack = item.spStackData; pStack; pStack = pStack->spNextStack)
+            count += pStack->uiCount;
+    }
+
+    return count;
+}
+
+// Object mods, after upstream dev-ft b50da583. Layouts as in CommonLibF4: BGSObjectInstanceExtra::values (0x18) is a
+// BSTDataBuffer<1> { buffer, size } whose block table follows the data; block 0 holds BGSMod::ObjectIndexData.
+Vector<uint32_t> TESObjectREFR::GetStackMods(const BGSInventoryItem::Stack* apStack) noexcept
+{
+    struct ObjectIndexData
+    {
+        uint32_t formId;
+        uint8_t index;
+        uint8_t rank;
+        uint8_t disabled;
+    };
+    static_assert(sizeof(ObjectIndexData) == 8);
+
+    struct DataBuffer
+    {
+        const uint8_t* buffer;
+        uint32_t size;
+    };
+
+    Vector<uint32_t> mods;
+    if (!apStack || !apStack->spExtra)
+        return mods;
+
+    const auto* pInstance = apStack->spExtra->GetByType(ExtraDataType::ObjectInstance);
+    if (!pInstance)
+        return mods;
+
+    const auto* pValues = *reinterpret_cast<const DataBuffer* const*>(reinterpret_cast<const uint8_t*>(pInstance) + 0x18);
+    if (!pValues || !pValues->buffer)
+        return mods;
+
+    // Block { size : 24, id : 8 }
+    const uint32_t block = *reinterpret_cast<const uint32_t*>(pValues->buffer + pValues->size);
+    if ((block >> 24) != 0)
+        return mods;
+
+    const auto* pData = reinterpret_cast<const ObjectIndexData*>(pValues->buffer);
+    const uint32_t count = (block & 0xFFFFFF) / sizeof(ObjectIndexData);
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        if (!pData[i].disabled)
+            mods.push_back(pData[i].formId);
+    }
+
+    return mods;
+}
+
+Vector<uint32_t> TESObjectREFR::GetItemMods(const TESBoundObject* apItem, uint32_t aStackId) const noexcept
+{
+    if (!pInventoryList || !apItem)
+        return {};
+
+    BSReadLockGuard _(pInventoryList->RWLock);
+
+    for (auto& item : pInventoryList->DataA)
+    {
+        if (item.pObject != apItem)
+            continue;
+
+        auto* pStack = item.spStackData;
+        for (uint32_t i = 0; pStack && i < aStackId; ++i)
+            pStack = pStack->spNextStack;
+
+        return GetStackMods(pStack);
+    }
+
+    return {};
+}
+
+// Same steps as Papyrus ObjectReference.AttachModToInventoryItem, which only mods singular items.
+void TESObjectREFR::AttachItemMods(TESBoundObject* apItem, const Vector<GameId>& acMods) noexcept
+{
+    // The Papyrus helper only has a next-gen ID, see AGENTS.md rule 3.
+    if (!apItem || acMods.empty() || !VersionDb::Get().IsFallout4NextGen() || GetItemCountInInventory(apItem) != 1)
+        return;
+
+    using TModifyInventoryItemMod = bool(void*, uint32_t, TESObjectREFR*, TESBoundObject*, TESForm*, bool);
+    POINTER_FALLOUT4(TModifyInventoryItemMod, s_modifyInventoryItemMod, 0xF000000C);
+
+    ScopedInventoryOverride inventoryOverride;
+    ScopedEquipOverride equipOverride;
+
+    auto& modSystem = World::Get().GetModSystem();
+    for (const auto& modId : acMods)
+    {
+        if (auto* pMod = TESForm::GetById(modSystem.GetGameId(modId)))
+            s_modifyInventoryItemMod.Get()(nullptr, 0, this, apItem, pMod, true);
+    }
+}
+
 void TESObjectREFR::AddOrRemoveItem(const Inventory::Entry& arEntry) noexcept
 {
     ModSystem& modSystem = World::Get().GetModSystem();
@@ -94,6 +207,7 @@ void TESObjectREFR::AddOrRemoveItem(const Inventory::Entry& arEntry) noexcept
     {
         ExtraDataList list{};
         AddObjectToContainer(pObject, &list, arEntry.Count, nullptr);
+        AttachItemMods(pObject, arEntry.Mods);
 
         if (arEntry.IsWorn())
         {

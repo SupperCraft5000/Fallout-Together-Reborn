@@ -478,26 +478,6 @@ static Inventory::Entry MakeInventoryEntry(const TESBoundObject* apObject, int32
     return item;
 }
 
-static int64_t GetItemCount(const TESObjectREFR* apRef, const TESBoundObject* apObject)
-{
-    if (!apRef->pInventoryList)
-        return 0;
-
-    BSReadLockGuard _(apRef->pInventoryList->RWLock);
-
-    int64_t count = 0;
-    for (auto& item : apRef->pInventoryList->DataA)
-    {
-        if (item.pObject != apObject)
-            continue;
-
-        for (auto* pStack = item.spStackData; pStack; pStack = pStack->spNextStack)
-            count += pStack->uiCount;
-    }
-
-    return count;
-}
-
 TP_THIS_FUNCTION(TAddObjectToContainer, void, Actor, TESBoundObject*, ExtraDataList**, int32_t, TESObjectREFR*, TESObjectREFR::ITEM_REMOVE_REASON);
 static TAddObjectToContainer* RealAddObjectToContainer = nullptr;
 
@@ -525,7 +505,7 @@ BSPointerHandle<TESObjectREFR>* TP_MAKE_THISCALL(HookRemoveItem, Actor, BSPointe
 
     const bool drop = apData->eReason == TESObjectREFR::IRR_DROPPING;
     // The engine asks for INT_MAX to mean "all of them".
-    const auto count = static_cast<int32_t>(std::min<int64_t>(apData->iNumber, GetItemCount(apThis, apData->pObject)));
+    const auto count = static_cast<int32_t>(std::min<int64_t>(apData->iNumber, apThis->GetItemCountInInventory(apData->pObject)));
     auto* pObject = apData->pObject;
     auto* pOtherContainer = apData->pOtherContainer;
 
