@@ -35,7 +35,7 @@ Console::StringSetting sPassword{"GameServer:sPassword", "Server password", ""};
 
 // Gameplay
 // TODO: to make this easier for users, use game names for difficulty instead of int
-Console::Setting uDifficulty{"Gameplay:uDifficulty", "In game difficulty (0 to 5)", 4u};
+Console::Setting uDifficulty{"Gameplay:uDifficulty", "Difficulty for all players: 0 Very Easy, 1 Easy, 2 Normal, 3 Hard, 4 Very Hard, 5 Survival", 4u};
 Console::Setting bEnableGreetings{"Gameplay:bEnableGreetings", "Enables NPC greetings (disabled by default since they can be spammy with dialogue sync)", false};
 Console::Setting bEnablePvp{"Gameplay:bEnablePvp", "Enables pvp", false};
 Console::Setting bSyncPlayerHomes{"Gameplay:bSyncPlayerHomes", "Sync chests and displays in player homes and other NoResetZones", false};
@@ -77,7 +77,7 @@ Console::Command<> ToggleConsoleCommands(
     });
 
 Console::Command<int64_t> SetDifficulty(
-    "SetDifficulty", "Set server difficulty (0 being Novice and 5 being Legendary; default is 4)",
+    "SetDifficulty", "Set server difficulty (0 being Very Easy and 5 being Survival; default is 4)",
     [](Console::ArgStack& aStack)
     {
         auto aDiff = aStack.Pop<int64_t>();
@@ -86,7 +86,7 @@ Console::Command<int64_t> SetDifficulty(
         {
             spdlog::warn(
                 "Game difficulty is invalid (should be from 0 to 5, "
-                "current value is {}), setting difficulty to 4 (master).",
+                "current value is {}), setting difficulty to 4 (Very Hard).",
                 aDiff);
 
             aDiff = 4;
@@ -177,7 +177,7 @@ GameServer::GameServer(Console::ConsoleRegistry& aConsole) noexcept
     {
         spdlog::warn(
             "Game difficulty is invalid (should be from 0 to 5, current value is {}), setting difficulty to 4 "
-            "(master).",
+            "(Very Hard).",
             uDifficulty.value_as<uint8_t>());
 
         uDifficulty = 4;

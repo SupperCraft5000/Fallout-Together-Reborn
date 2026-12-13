@@ -112,6 +112,9 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-13: Fallout-Namen für Schwierigkeitsstufen
+- `Gameplay:uDifficulty` und `SetDifficulty` beschreiben die Stufen mit Fallout-Namen (0 Sehr leicht bis 5 Überleben) statt Skyrim-Namen (aus `dev-ft` 782be6da). Der Rest des Commits passt nicht zu unserem Stand: Die Discord-ID für Fallout war schon da, Mod-Listen-Prüfung, Mod-Seiten-Dialog und Serverliste gibt es bei uns nicht.
+
 ## Stand 2026-12-13: Blickrichtung (im Spiel ungetestet)
 - Der Kopf fremder Spieler folgt dorthin, wo ihr Spieler hinschaut. `Movement` trägt dazu `HasLookAt` und `LookOffset` (Abstand vom Spieler zum Blickziel). Für fremde Spieler ist die lokale Kopfsteuerung (`Actor::ProcessTracking`) aus; das Ziel setzt `AIProcess::SetLookAt` (nach `dev-ft` d0c21cb8, 711ca1b8 und dem Fallout-Teil von c99b3483).
 - **Protokoll geändert.** Protokolltests (mit Blickziel) und Bot-Rauchtest bestanden.

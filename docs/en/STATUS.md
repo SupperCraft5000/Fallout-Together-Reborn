@@ -112,6 +112,9 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-13: Fallout names for difficulty levels
+- `Gameplay:uDifficulty` and `SetDifficulty` describe the levels with Fallout names (0 Very Easy to 5 Survival) instead of Skyrim names (from `dev-ft` 782be6da). The rest of the commit does not fit our code: the Fallout Discord id was already there, and we have no mod list check, mod page dialog or server list.
+
 ## Status 2026-12-13: look-at direction (not tested in the game)
 - Other players' heads follow where their player looks. `Movement` carries `HasLookAt` and `LookOffset` (from the player to the look-at target). For remote players the local head control (`Actor::ProcessTracking`) is off; `AIProcess::SetLookAt` sets the target (after `dev-ft` d0c21cb8, 711ca1b8 and the Fallout part of c99b3483).
 - **Protocol changed.** Protocol tests (with a look-at target) and bot smoke test passed.
