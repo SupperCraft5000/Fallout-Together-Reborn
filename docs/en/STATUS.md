@@ -1,4 +1,4 @@
-# Status (2026-12-04)
+# Status (2026-12-12)
 
 Playable over two PCs on Fallout 4 1.11.240 with real saves. Patch numbers below refer to the commit history, commits carry the same order, see [HISTORY.md](HISTORY.md).
 
@@ -111,6 +111,13 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Settlement sync, switches:** entries in `m_remoteActivations` expire after 1 s. Before, a leftover entry could swallow the next local activation of the same object, because `Activate()` bypasses the hook.
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
+
+## Status 2026-12-12: aim pitch and VATS from upstream `dev-ft` (not tested in the game)
+Ported by hand, because the `dev-ft` commits do not apply directly. Launcher builds.
+- **Aim pitch:** remote players now visibly aim up and down. `MiddleProcess::pitch` (0xB8) is set from the synced rotation, the body stays upright (after `dev-ft` 5bb22994).
+- **VATS:** while connected, time runs at normal speed while targeting (`fVATSTimeMultTargetSelect` = 1) and kill cams are off (`fKillCamBaseOdds` = 0). The original values are saved and restored on disconnect (after `dev-ft` efdcbba3). Before, the code set 0 (time stood still) and restored 0.04 instead of 0.08.
+- Checked in the binaries: 302826 is the value of `fVATSTimeMultTargetSelect` (1.11.240 RVA `0x2F226C0`, default 0.08), 175207 the value of `fKillCamBaseOdds` (1.10.163 `0x3729CD8`, 1.11.240 `0x2F1C920`, default 0.1). 175207 is new in `data/final-1-11-240-0.csv`.
+- To check in the game: remote players aiming, VATS with two players, values after disconnecting.
 
 ## Not tested
 - Regression test on 1.10.163 with the Next-Gen changes and the shutdown hook.

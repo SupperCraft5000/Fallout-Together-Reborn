@@ -7,6 +7,8 @@ Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 - NPCs wechseln den Besitzer sauber: Der Server vergibt Besitz mit Versionsnummer, veraltete Daten früherer Besitzer werden verworfen.
 - Fremde Spieler und NPCs bewegen sich flüssiger: adaptive Wiedergabe statt fester Verzögerung, Animationen werden nachgespielt.
 - Server: `--generate-config` erzeugt eine `STServer.ini` mit Standardwerten.
+- Fremde Spieler zielen sichtbar nach oben und unten.
+- VATS läuft im Mehrspieler in normaler Geschwindigkeit, ohne Kill-Cams.
 
 ### Behoben
 - Weibliche Figuren wurden bei den anderen männlich angezeigt.
@@ -15,6 +17,7 @@ Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 - NPCs ruckelten nach einem Kampf mehrere Sekunden.
 - Bau-Sync: Ein Schalter konnte nach einer fremden Betätigung die nächste eigene Betätigung verschlucken.
 - Mehrere Clients auf einem PC schreiben getrennte Logs.
+- VATS: Die Zeit stand beim Zielen im Mehrspieler still, und nach dem Trennen kam die falsche Zeitlupe zurück.
 
 ## v0.2.0 (2026-10-31)
 Englische Dokumentation.

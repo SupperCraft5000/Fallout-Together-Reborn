@@ -1,4 +1,4 @@
-# Stand (2026-12-04)
+# Stand (2026-12-12)
 
 Spielbar über zwei PCs auf Fallout 4 1.11.240 mit echten Spielständen. Die Patchnummern unten beziehen sich auf die Commit-Historie, Commits tragen dieselbe Reihenfolge.
 
@@ -111,6 +111,13 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Bau-Sync, Schalter:** Einträge in `m_remoteActivations` laufen nach 1 s ab. Vorher konnte ein liegengebliebener Eintrag die nächste eigene Betätigung desselben Objekts verschlucken, weil `Activate()` den Hook umgeht.
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
+
+## Stand 2026-12-12: Zielwinkel und VATS aus Upstream `dev-ft` (im Spiel ungetestet)
+Von Hand portiert, weil sich die Commits von `dev-ft` nicht direkt übernehmen lassen. Launcher gebaut.
+- **Zielwinkel:** Fremde Spieler zielen jetzt sichtbar nach oben und unten. `MiddleProcess::pitch` (0xB8) wird aus der übertragenen Drehung gesetzt, der Körper bleibt aufrecht (nach `dev-ft` 5bb22994).
+- **VATS:** Beim Verbinden läuft die Zeit beim Zielen normal (`fVATSTimeMultTargetSelect` = 1), Kill-Cams sind aus (`fKillCamBaseOdds` = 0). Die ursprünglichen Werte werden gemerkt und beim Trennen zurückgesetzt (nach `dev-ft` efdcbba3). Vorher setzte der Code 0 (Zeit stand still) und stellte 0,04 statt 0,08 wieder her.
+- Im Binary geprüft: 302826 ist der Wert von `fVATSTimeMultTargetSelect` (1.11.240 RVA `0x2F226C0`, Startwert 0,08), 175207 der Wert von `fKillCamBaseOdds` (1.10.163 `0x3729CD8`, 1.11.240 `0x2F1C920`, Startwert 0,1). 175207 ist neu in `data/final-1-11-240-0.csv`.
+- Im Spiel zu prüfen: Zielen fremder Spieler, VATS mit zwei Spielern, Werte nach dem Trennen.
 
 ## Nicht getestet
 - Regressionstest 1.10.163 mit den Next-Gen-Änderungen und dem Shutdown-Hook.
