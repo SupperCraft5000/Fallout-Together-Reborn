@@ -187,8 +187,32 @@ bool QuestService::StopQuest(uint32_t aformId)
 }
 
 // TODO: ft (verify)
+#if TP_FALLOUT4
+// Quests that track each player's own state: tutorials, achievements, survival needs, perk managers and
+// companion affinity (list from upstream dev-ft 8647091c)
+static constexpr std::array kPerPlayerQuestIds = std::to_array<uint32_t>({
+    0x21666E, // Achievements
+    0x21666D, // Achievements_LevelUpCheck
+    0x80E,    // HC_Manager, survival mode needs
+    0x89C,    // HC_ChangeLocationRainingHandler
+    0x160147, // Tutorial
+    0x2407D8, // Tutorial_PerkMessage
+    0x1A5096, // WorkshopTutorial
+    0x4A09E,  // PerksQuest
+    0x1D33DA, // GhoulishPerkManager
+    0xCF78E,  // modskill_CraftingPerksQuest
+    0x211C2D, // PlayerLockpickSuccess
+    0x1C5099, // CompanionAffinity
+});
+#endif
+
 bool QuestService::IsNonSyncableQuest(TESQuest* apQuest)
 {
+#if TP_FALLOUT4
+    if (std::find(kPerPlayerQuestIds.begin(), kPerPlayerQuestIds.end(), apQuest->formID) != kPerPlayerQuestIds.end())
+        return true;
+#endif
+
     // non story quests are "blocked" and not synced
     auto& stages = apQuest->stages;
     // Miscellaneous also holds the player's "Aufgaben", those are the ones with objectives
