@@ -1,4 +1,4 @@
-# Stand (2026-12-12)
+# Stand (2026-12-13)
 
 Spielbar über zwei PCs auf Fallout 4 1.11.240 mit echten Spielständen. Die Patchnummern unten beziehen sich auf die Commit-Historie, Commits tragen dieselbe Reihenfolge.
 
@@ -111,6 +111,14 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Bau-Sync, Schalter:** Einträge in `m_remoteActivations` laufen nach 1 s ab. Vorher konnte ein liegengebliebener Eintrag die nächste eigene Betätigung desselben Objekts verschlucken, weil `Activate()` den Hook umgeht.
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
+
+## Stand 2026-12-13: Detect Life und Systemquests aus Upstream `dev-ft` (im Spiel ungetestet)
+- **Detect Life:** Nur der Zaubernde sieht die markierten Ziele. Der Effekt wird nicht mehr synchronisiert, und die Kopie eines fremden Zaubernden wirkt nicht mehr lokal (nach `dev-ft` 5e7dbce8). `EffectSetting::eArchetype` liegt bei uns und upstream bei 0xD0.
+- **Systemquests pro Spieler:** Erfolge, Tutorials, Survival-Bedürfnisse, Perk-Manager und Begleiter-Zuneigung werden nicht mehr synchronisiert (Liste aus `dev-ft` 8647091c).
+- Schon vorhanden: Aktivierungen temporärer Objekte werden nicht weitergeleitet (`IsTemporary()` in `ObjectService::OnActivate`).
+- Nicht übernommen: „fehlgeschlagener Quest-Start beendet die Quest für alle“ (`dev-ft` d713b85c). Unser `TESQuestStartStopEvent` kennt nur die Form-ID; die Felder `started`/`failed` wären ein ungeprüftes Engine-Layout.
+- Wartet auf Adressen (All-in-one-Address-Library mit 1.11.240): Remote-Figuren fliehen, würfeln Beute neu, antworten im Dialog, laufen lokal oder werden von der Engine bewegt (`dev-ft` e31859ee, 0a5e80bf, d71b5248).
+- Im Spiel zu prüfen: Detect Life mit zwei Spielern, Survival-Modus, Tutorials und Begleiter.
 
 ## Stand 2026-12-12: Zielwinkel und VATS aus Upstream `dev-ft` (im Spiel ungetestet)
 Von Hand portiert, weil sich die Commits von `dev-ft` nicht direkt übernehmen lassen. Launcher gebaut.

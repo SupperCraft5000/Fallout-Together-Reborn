@@ -1,4 +1,4 @@
-# Status (2026-12-12)
+# Status (2026-12-13)
 
 Playable over two PCs on Fallout 4 1.11.240 with real saves. Patch numbers below refer to the commit history, commits carry the same order, see [HISTORY.md](HISTORY.md).
 
@@ -111,6 +111,14 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Settlement sync, switches:** entries in `m_remoteActivations` expire after 1 s. Before, a leftover entry could swallow the next local activation of the same object, because `Activate()` bypasses the hook.
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
+
+## Status 2026-12-13: Detect Life and system quests from upstream `dev-ft` (not tested in the game)
+- **Detect Life:** only the caster sees the marked targets. The effect is no longer synced, and a remote caster's copy no longer applies it locally (after `dev-ft` 5e7dbce8). `EffectSetting::eArchetype` is at 0xD0 in both our tree and upstream.
+- **Per-player system quests:** achievements, tutorials, survival needs, perk managers and companion affinity are no longer synced (list from `dev-ft` 8647091c).
+- Already present: activations of temporary objects are not relayed (`IsTemporary()` in `ObjectService::OnActivate`).
+- Not ported: "a failed quest start ends the quest for everyone" (`dev-ft` d713b85c). Our `TESQuestStartStopEvent` only has the form ID; the `started`/`failed` fields would be an unchecked engine layout.
+- Waiting for addresses (all-in-one Address Library with 1.11.240): remote characters fleeing, rerolling loot, answering dialogue, running local movement or being moved by the engine (`dev-ft` e31859ee, 0a5e80bf, d71b5248).
+- To check in the game: Detect Life with two players, survival mode, tutorials and companions.
 
 ## Status 2026-12-12: aim pitch and VATS from upstream `dev-ft` (not tested in the game)
 Ported by hand, because the `dev-ft` commits do not apply directly. Launcher builds.

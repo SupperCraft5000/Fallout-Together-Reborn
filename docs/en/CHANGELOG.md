@@ -18,6 +18,8 @@ Not tested in the game yet, see [STATUS.md](STATUS.md).
 - Settlement sync: a switch could swallow the next local activation after a remote one.
 - Several clients on one PC write separate logs.
 - VATS: time stood still while targeting in multiplayer, and the wrong slow motion came back after disconnecting.
+- Detect Life showed the marked targets to the other players too.
+- Achievements, tutorials, survival needs and companion affinity were synced between players.
 
 ## v0.2.0 (2026-10-31)
 English documentation.

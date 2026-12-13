@@ -18,6 +18,8 @@ Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 - Bau-Sync: Ein Schalter konnte nach einer fremden Betätigung die nächste eigene Betätigung verschlucken.
 - Mehrere Clients auf einem PC schreiben getrennte Logs.
 - VATS: Die Zeit stand beim Zielen im Mehrspieler still, und nach dem Trennen kam die falsche Zeitlupe zurück.
+- Detect Life zeigte die markierten Ziele auch den anderen Spielern.
+- Erfolge, Tutorials, Survival-Bedürfnisse und Begleiter-Zuneigung wurden zwischen den Spielern synchronisiert.
 
 ## v0.2.0 (2026-10-31)
 Englische Dokumentation.
