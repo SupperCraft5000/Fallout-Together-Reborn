@@ -64,6 +64,9 @@ def main():
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(rewrite(source, lang, text), encoding="utf-8", newline="\n")
     write_overrides()
+    # Google Search Console verification for the URL prefix property, served at the site root
+    for f in (ROOT / "Tools" / "docs").glob("google*.html"):
+        shutil.copyfile(f, OUT / "de" / f.name)
     print(f"{len(PAGES)} Seiten nach {OUT}")
 
 
