@@ -22,6 +22,7 @@
 #include <Events/InventoryChangeEvent.h>
 #include <Events/DroppedItemPickupEvent.h>
 #include <Forms/BGSInventoryList.h>
+#include <Havok/bhkCharacterController.h>
 
 TP_THIS_FUNCTION(TActorConstructor, Actor*, Actor, uint8_t aUnk);
 TP_THIS_FUNCTION(TActorConstructor2, Actor*, Actor, volatile int** aRefCount, uint8_t aUnk);
@@ -451,6 +452,26 @@ void TP_MAKE_THISCALL(HookProcessTracking, Actor, float aDelta, NiAVObject* apHe
     TiltedPhoques::ThisCall(RealProcessTracking, apThis, aDelta, apHead);
 }
 
+TP_THIS_FUNCTION(TUpdateMovementPrimary, void, Actor, float);
+static TUpdateMovementPrimary* RealUpdateMovementPrimary = nullptr;
+
+// Remote actors replay the owner's movement, so skip local movement but keep the
+// controller step valid for ForcePosition (after upstream dev-ft 0a5e80bf).
+void TP_MAKE_THISCALL(HookUpdateMovementPrimary, Actor, float aDeltaTime)
+{
+    if (apThis->GetExtension()->IsRemote())
+    {
+        if (apThis->currentProcess)
+        {
+            if (auto* pController = apThis->currentProcess->GetCharController())
+                pController->UpdateStepTiming(aDeltaTime);
+        }
+        return;
+    }
+
+    TiltedPhoques::ThisCall(RealUpdateMovementPrimary, apThis, aDeltaTime);
+}
+
 // WeaponHandlerHelper, run by the weaponDraw and weaponSheathe animation events
 using TWeaponHandler = void(Actor*);
 static TWeaponHandler* RealWeaponDrawHandler = nullptr;
@@ -640,5 +661,10 @@ static TiltedPhoques::Initializer s_specificReferencesHooks(
             POINTER_FALLOUT4(TProcessTracking, s_processTracking, 0xF0000012);
             RealProcessTracking = s_processTracking.Get();
             TP_HOOK(&RealProcessTracking, HookProcessTracking);
+
+            // Actor::UpdateMovementPrimary, NG id 2229759
+            POINTER_FALLOUT4(TUpdateMovementPrimary, s_updateMovementPrimary, 0xF0000014);
+            RealUpdateMovementPrimary = s_updateMovementPrimary.Get();
+            TP_HOOK(&RealUpdateMovementPrimary, HookUpdateMovementPrimary);
         }
     });

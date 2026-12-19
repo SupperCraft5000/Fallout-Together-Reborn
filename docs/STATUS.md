@@ -112,6 +112,12 @@ Seit 2026-12-04 in `dev`, seit 2026-12-19 auch in `main` (v0.3.0). Alle Ziele ge
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-19: Fremde Figuren ohne lokale Bewegung (nur Next-Gen, ungetestet)
+- Nach upstream dev-ft 0a5e80bf: `Actor::UpdateMovementPrimary` wird für fremde Figuren übersprungen, sie folgen nur noch den Positionen des Besitzers. Der Schrittwert des Bewegungs-Controllers bleibt dabei gültig, damit `ForcePosition` den Controller weiter mitsetzen kann.
+- Neu: `Havok/hkStepInfo.h`, `Havok/bhkCharacterController.h/.cpp` (`stepInfo` bei 0x150, laut CommonLibF4 und Upstream), `AIProcess::GetCharController`.
+- **Nur Next-Gen:** Synthetische IDs `0xF0000013` GetCharController (NG 2232351, RVA `0xD347C0`), `0xF0000014` UpdateMovementPrimary (NG 2229759, RVA `0xC66910`), `0xF0000015` bhkWorld::fStepTimeS (NG 2704758, RVA `0x3D87E8C`). Auf Old-Gen bleibt alles wie bisher. Nächste freie ID: `0xF0000016`.
+- Client baut, `TPTests` grün. Im Spiel nicht getestet. Die Testkopie `E:\ftr\Fallout4-B` braucht vor dem Spieltest neue Offsets (`scripts/make-testcopy-ng.ps1`).
+
 ## Stand 2026-12-19: Durchsicht dev gegen main
 - Alle Code-Änderungen von `dev` gegenüber `main` durchgesehen; von Upstream übernommene Teile über den Vergleich mit `upstream/dev`.
 - Drei alte Fehler aus der Upstream-Basis behoben (dort schon korrigiert): Fraktionsänderungen wurden vom Server nur für unveränderte Figuren verschickt (umgedrehte Bedingung, Upstream #794); geänderte Höchstwerte von Actor Values gingen als normale Werte raus (Upstream #734); der Replay-Cache der Animationen wird beim Respawn geleert.

@@ -112,6 +112,12 @@ In `dev` since 2026-12-04, also in `main` since 2026-12-19 (v0.3.0). All targets
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-19: remote actors without local movement (next-gen only, untested)
+- After upstream dev-ft 0a5e80bf: `Actor::UpdateMovementPrimary` is skipped for remote actors, they only follow the owner's positions. The movement controller's step stays valid so `ForcePosition` can still move the controller along.
+- New: `Havok/hkStepInfo.h`, `Havok/bhkCharacterController.h/.cpp` (`stepInfo` at 0x150, per CommonLibF4 and upstream), `AIProcess::GetCharController`.
+- **Next-gen only:** synthetic IDs `0xF0000013` GetCharController (NG 2232351, RVA `0xD347C0`), `0xF0000014` UpdateMovementPrimary (NG 2229759, RVA `0xC66910`), `0xF0000015` bhkWorld::fStepTimeS (NG 2704758, RVA `0x3D87E8C`). Old-gen is unchanged. Next free ID: `0xF0000016`.
+- Client builds, `TPTests` green. Not tested in the game. The test copy `E:\ftr\Fallout4-B` needs new offsets before the game test (`scripts/make-testcopy-ng.ps1`).
+
 ## Status 2026-12-19: review of dev against main
 - Reviewed all code changes of `dev` against `main`; parts taken from upstream by comparing with `upstream/dev`.
 - Fixed three old bugs from the upstream base (already fixed there): the server only sent faction changes for unchanged actors (inverted condition, upstream #794); changed actor value maximums went out as normal values (upstream #734); the animation replay cache is cleared on respawn.

@@ -48,6 +48,7 @@
 
 #if TP_FALLOUT4
 #include <Structs/Fallout4/AnimationGraphDescriptor_Master_Behavior.h>
+#include <Havok/bhkCharacterController.h>
 #endif
 
 extern const AnimationGraphDescriptor* BehaviorVarPatch(BSAnimationGraphManager* pManager, Actor* pActor);
@@ -550,8 +551,19 @@ void Actor::ForcePosition(const NiPoint3& acPosition) noexcept
 {
     ScopedReferencesOverride recursionGuard;
 
+    bool updateController = true;
+#if TP_FALLOUT4
+    // Remote actors skip their local movement update (see Actor.cpp), a new controller
+    // can be positioned before its first step (after upstream dev-ft 0a5e80bf)
+    if (GetExtension()->IsRemote() && currentProcess)
+    {
+        if (auto* pController = currentProcess->GetCharController())
+            updateController = pController->UpdateStepTiming();
+    }
+#endif
+
     // It just works TM
-    SetPosition(acPosition, true);
+    SetPosition(acPosition, updateController);
 }
 
 void Actor::QueueUpdate() noexcept
@@ -846,6 +858,17 @@ void AIProcess::SetWeaponBonesCulled(Actor* apActor, bool aCulled, WeaponCullTyp
     TP_THIS_FUNCTION(TSetWeaponBonesCulled, bool, AIProcess, const Actor*, bool, WeaponCullType);
     POINTER_FALLOUT4(TSetWeaponBonesCulled, setWeaponBonesCulled, 397172);
     TiltedPhoques::ThisCall(setWeaponBonesCulled, this, apActor, aCulled, aType);
+}
+
+bhkCharacterController* AIProcess::GetCharController() noexcept
+{
+    if (!VersionDb::Get().IsFallout4NextGen())
+        return nullptr;
+
+    // NG id 2232351
+    TP_THIS_FUNCTION(TGetCharController, bhkCharacterController*, AIProcess);
+    POINTER_FALLOUT4(TGetCharController, getCharController, 0xF0000013);
+    return TiltedPhoques::ThisCall(getCharController, this);
 }
 
 void AIProcess::SetHeadTrackTarget(Actor* apOwner, const NiPoint3& acTarget) noexcept
