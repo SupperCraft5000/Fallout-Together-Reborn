@@ -63,3 +63,5 @@ scripts\deploy-bin.ps1
 package\build-package.ps1
 ```
 Ergebnis: `dist\FalloutTogetherReborn.exe`. Die Build-ID daraus prüft auch den Versionsabgleich zwischen Host und Mitspieler.
+
+**Release:** Erst das Tag setzen (`git tag -a v0.x.0`), dann `build\BuildInfo.h` löschen und `scripts\xm.ps1 config ...` erneut ausführen. xmake erzeugt die Datei sonst nicht neu, und Launcher und Server melden weiter die alte Version (`git describe`).

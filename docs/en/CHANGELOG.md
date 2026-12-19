@@ -4,6 +4,7 @@
 Pre-release. Most changes are not tested in the game yet, see [STATUS.md](STATUS.md).
 
 ### New
+- Settlement sync: power wires are sent and connected to the power grid, also for late joiners. Switches on built objects work for everyone.
 - NPCs change owner cleanly: the server grants ownership with a version number, stale data from former owners is dropped.
 - Remote players and NPCs move more smoothly: adaptive playback instead of a fixed delay, animations are replayed.
 - Server: `--generate-config` writes an `STServer.ini` with default values.

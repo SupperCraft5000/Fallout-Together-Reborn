@@ -4,6 +4,7 @@
 Vorabversion. Die meisten Neuerungen sind noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 
 ### Neu
+- Bau-Sync: Stromkabel werden übertragen und ins Stromnetz eingebunden, auch für Nachzügler. Schalter an gebauten Objekten wirken für alle.
 - NPCs wechseln den Besitzer sauber: Der Server vergibt Besitz mit Versionsnummer, veraltete Daten früherer Besitzer werden verworfen.
 - Fremde Spieler und NPCs bewegen sich flüssiger: adaptive Wiedergabe statt fester Verzögerung, Animationen werden nachgespielt.
 - Server: `--generate-config` erzeugt eine `STServer.ini` mit Standardwerten.

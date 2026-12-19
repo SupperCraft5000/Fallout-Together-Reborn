@@ -63,3 +63,5 @@ scripts\deploy-bin.ps1
 package\build-package.ps1
 ```
 Result: `dist\FalloutTogetherReborn.exe`. Its build ID is also what the version check between host and player compares.
+
+**Release:** Set the tag first (`git tag -a v0.x.0`), then delete `build\BuildInfo.h` and run `scripts\xm.ps1 config ...` again. Otherwise xmake does not regenerate the file, and launcher and server keep reporting the old version (`git describe`).
