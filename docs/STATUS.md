@@ -103,7 +103,7 @@ Vor einer Windows-Neuinstallation gesichert. Seit 2026-12-04 gebaut und im Bot-T
 - **Test:** Der Bot baut mit `TP_WORKSHOP_SELFTEST` zusätzlich einen Schalter (`0x14583D`) und betätigt ihn. `scripts/test-workshop-ingame.ps1` erwartet 5 Bauteile (4 mit `-Late`) und prüft `Workshop event wire:` und `Workshop sync: activated`.
 
 ## Stand 2026-12-04: Upstream-Übernahmen, Besitzwechsel, adaptive Wiedergabe (Build `d7c21df7`, im Spiel ungetestet)
-Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` grün, Bot-Test bestanden.
+Seit 2026-12-04 in `dev`, seit 2026-12-19 auch in `main` (v0.3.0). Alle Ziele gebaut, `TPTests` grün, Bot-Test bestanden.
 - **Weibliche Figuren:** wurden bei den anderen männlich angezeigt (`MarkChanged(0x3000800)`).
 - **Stabilität:** Animationsgraph-Manager ohne Speicherlecks (RAII), Indizes von Animationsvariablen aus dem Netz geprüft, Absturz beim Erzeugen eines noch ladenden Actors behoben, StringCache prüft Updates.
 - **Besitz von NPCs:** Der Server vergibt Besitz mit Versionsnummer (`OwnershipEpoch`) statt optimistisch im Client. Veraltete Zustände alter Besitzer werden verworfen, keine doppelten Besitzer mehr nach dem Entfernen eines Actors.

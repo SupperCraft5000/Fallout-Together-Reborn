@@ -1,7 +1,7 @@
 # Änderungen
 
-## Unveröffentlicht (geplant: v0.3.0)
-Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
+## v0.3.0 (2026-12-19)
+Vorabversion. Die meisten Neuerungen sind noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 
 ### Neu
 - NPCs wechseln den Besitzer sauber: Der Server vergibt Besitz mit Versionsnummer, veraltete Daten früherer Besitzer werden verworfen.

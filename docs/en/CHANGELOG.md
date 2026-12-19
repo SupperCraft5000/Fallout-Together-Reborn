@@ -1,7 +1,7 @@
 # Changes
 
-## Unreleased (planned: v0.3.0)
-Not tested in the game yet, see [STATUS.md](STATUS.md).
+## v0.3.0 (2026-12-19)
+Pre-release. Most changes are not tested in the game yet, see [STATUS.md](STATUS.md).
 
 ### New
 - NPCs change owner cleanly: the server grants ownership with a version number, stale data from former owners is dropped.

@@ -103,7 +103,7 @@ Saved before a Windows reinstall. Built since 2026-12-04 and green in the bot te
 - **Test:** With `TP_WORKSHOP_SELFTEST` the bot also builds a switch (`0x14583D`) and flips it. `scripts/test-workshop-ingame.ps1` expects 5 pieces (4 with `-Late`) and checks `Workshop event wire:` and `Workshop sync: activated`.
 
 ## Status 2026-12-04: upstream ports, ownership transfer, adaptive playback (build `d7c21df7`, not tested in the game)
-In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` green, bot test passed.
+In `dev` since 2026-12-04, also in `main` since 2026-12-19 (v0.3.0). All targets build, `TPTests` green, bot test passed.
 - **Female characters:** showed up male to others (`MarkChanged(0x3000800)`).
 - **Stability:** animation graph managers no longer leak (RAII), animation variable indices from the network are checked, crash when spawning an actor that is still loading fixed, StringCache checks updates.
 - **NPC ownership:** the server grants ownership with a version number (`OwnershipEpoch`) instead of the client taking it optimistically. Stale state from former owners is dropped, no more duplicate owners after an actor is removed.
