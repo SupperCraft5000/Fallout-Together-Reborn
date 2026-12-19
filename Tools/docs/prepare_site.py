@@ -63,7 +63,27 @@ def main():
         dest = OUT / lang / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(rewrite(source, lang, text), encoding="utf-8", newline="\n")
+    write_overrides()
     print(f"{len(PAGES)} Seiten nach {OUT}")
+
+
+def write_overrides():
+    """hreflang-Verweise zwischen deutscher und englischer Fassung derselben Seite, für Suchmaschinen."""
+    names = {lang: {name for l, name in PAGES.values() if l == lang} for lang in ("de", "en")}
+    lines = ['{% extends "base.html" %}', "{% block extrahead %}", "{{ super() }}"]
+    first = True
+    for name in sorted(names["de"] & names["en"]):
+        lines.append(("{% if " if first else "{% elif ") + f'page and page.file and page.file.src_uri == "{name}" %}}')
+        first = False
+        de, en = page_url("de", name), page_url("en", name)
+        lines += [f'<link rel="alternate" hreflang="de" href="{de}">', f'<link rel="alternate" hreflang="en" href="{en}">',
+                  f'<link rel="alternate" hreflang="x-default" href="{en}">']
+    if not first:
+        lines.append("{% endif %}")
+    lines.append("{% endblock %}")
+    dest = OUT / "overrides" / "main.html"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 main()

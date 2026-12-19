@@ -1,5 +1,5 @@
 site_name: Fallout Together Reborn
-site_description: Unofficial co-op for Fallout 4
+site_description: Fallout Together Reborn, an unofficial co-op multiplayer mod for Fallout 4 based on Tilted Online. Play together over LAN or Steam.
 site_url: https://suppercraft5000.github.io/Fallout-Together-Reborn/en/
 repo_url: https://github.com/SupperCraft5000/Fallout-Together-Reborn
 docs_dir: ../../build/docs-src/en
@@ -7,6 +7,7 @@ site_dir: ../../build/docs-site/en
 
 theme:
   name: material
+  custom_dir: ../../build/docs-src/overrides
   language: en
   features:
     - navigation.sections

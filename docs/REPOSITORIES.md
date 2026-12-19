@@ -50,5 +50,5 @@ Upstream-Tags nicht pushen. Sie gehören zu Tilted Online und sehen sonst wie ei
 
 ## Doku-Webseite (GitHub Pages)
 https://suppercraft5000.github.io/Fallout-Together-Reborn/ (Deutsch) und `/en/` (Englisch). Die Action `.github/workflows/docs.yml` baut sie bei jedem Push nach GitHub `dev`, der Doku-Dateien ändert, und läuft nur auf GitHub.
-`Tools/docs/prepare_site.py` kopiert README, die Root-Dateien und `docs/` nach `build/docs-src/de` bzw. `en` und schreibt die Links um, `Tools/docs/mkdocs.de.yml` und `mkdocs.en.yml` (MkDocs Material) legen Menü und Design fest. Neue Doku-Seiten dort im `nav` eintragen.
+`Tools/docs/prepare_site.py` kopiert README, die Root-Dateien und `docs/` nach `build/docs-src/de` bzw. `en` und schreibt die Links um, `Tools/docs/mkdocs.de.yml` und `mkdocs.en.yml` (MkDocs Material) legen Menü und Design fest. Neue Doku-Seiten dort im `nav` eintragen. Für Suchmaschinen schreibt `prepare_site.py` zusätzlich `hreflang`-Verweise zwischen deutscher und englischer Fassung (`build/docs-src/overrides/main.html`), und `Tools/docs/merge_sitemaps.py` legt nach beiden Builds die englischen Seiten mit in die `sitemap.xml` im Wurzelverzeichnis. Diese Sitemap in der Google Search Console einreichen.
 Einmalig nötig: in den GitHub-Einstellungen unter Settings → Pages als Quelle „GitHub Actions“ wählen.

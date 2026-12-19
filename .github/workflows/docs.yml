@@ -39,6 +39,7 @@ jobs:
       - run: python -I Tools/docs/prepare_site.py
       - run: mkdocs build -f Tools/docs/mkdocs.de.yml
       - run: mkdocs build -f Tools/docs/mkdocs.en.yml
+      - run: python -I Tools/docs/merge_sitemaps.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/docs-site

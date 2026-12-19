@@ -50,5 +50,5 @@ Do not push upstream tags. They belong to Tilted Online and would otherwise look
 
 ## Documentation website (GitHub Pages)
 https://suppercraft5000.github.io/Fallout-Together-Reborn/en/ (English) and `/` (German). The action `.github/workflows/docs.yml` builds it on every push to GitHub `dev` that changes documentation files, and it only runs on GitHub.
-`Tools/docs/prepare_site.py` copies the READMEs, the root files and `docs/` to `build/docs-src/de` and `en` and rewrites the links; `Tools/docs/mkdocs.de.yml` and `mkdocs.en.yml` (MkDocs Material) define menu and look. Add new pages to their `nav`.
+`Tools/docs/prepare_site.py` copies the READMEs, the root files and `docs/` to `build/docs-src/de` and `en` and rewrites the links; `Tools/docs/mkdocs.de.yml` and `mkdocs.en.yml` (MkDocs Material) define menu and look. Add new pages to their `nav`. For search engines `prepare_site.py` also writes `hreflang` links between the German and English version (`build/docs-src/overrides/main.html`), and after both builds `Tools/docs/merge_sitemaps.py` adds the English pages to the root `sitemap.xml`. Submit that sitemap in Google Search Console.
 Needed once: in the GitHub settings under Settings → Pages, choose "GitHub Actions" as the source.

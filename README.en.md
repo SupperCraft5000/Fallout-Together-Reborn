@@ -2,7 +2,7 @@
 
 **English** | [Deutsch](README.md)
 
-Unofficial co-op for Fallout 4. Playable by two players on **Fallout 4 1.11.240**.
+Unofficial co-op multiplayer mod for Fallout 4, based on Tilted Online (TiltedEvolution). Playable by two players on **Fallout 4 1.11.240**, over LAN or Steam.
 
 > This is a fan project. It is not affiliated with Bethesda Softworks, ZeniMax, Microsoft or Tilted Phoques.
 > Fallout is a trademark of its respective owners. You need your own purchased copy of the game. This repository contains no game files.
