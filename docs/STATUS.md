@@ -112,6 +112,12 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-19: Durchsicht dev gegen main
+- Alle Code-Änderungen von `dev` gegenüber `main` durchgesehen; von Upstream übernommene Teile über den Vergleich mit `upstream/dev`.
+- Drei alte Fehler aus der Upstream-Basis behoben (dort schon korrigiert): Fraktionsänderungen wurden vom Server nur für unveränderte Figuren verschickt (umgedrehte Bedingung, Upstream #794); geänderte Höchstwerte von Actor Values gingen als normale Werte raus (Upstream #734); der Replay-Cache der Animationen wird beim Respawn geleert.
+- `scripts/test-server-bots.ps1` wartet auf „started on port“ statt fest 3 Sekunden; bei langsamem Serverstart schlug der Test sonst grundlos fehl.
+- Ohne Befund: Besitzvergabe, adaptive Wiedergabe, Bau-Sync, VATS, Papyrus-Namen, Server-Einstellungsdatei, String-Cache.
+
 ## Stand 2026-12-19: F4SE-Loader, Server-Drops repariert (im Spiel ungetestet)
 - F4SE wird jetzt vor dem Spielstart geladen (in `RunTiltedInit` nach den Hooks) statt erst in `BeginMain`, damit F4SE und seine Plugins wie mit `f4se_loader` starten. Die Kern-DLL wird gezielt nach Laufzeitversion gesucht (`f4se_1_10_163.dll`, `f4se_1_11_240.dll`), Abhängigkeiten neben den Plugins in `Data\F4SE\Plugins` werden gefunden (nach `dev-ft` 67fc5a36).
 - Mindestversion und Prüfung des F4SE-Kerns (`F4SECore_Version`) gelten **nur auf Next-Gen** (ab 0.7.9). Für Old-Gen (0.6.23) konnten die Werte nicht geprüft werden, weil keine Testkopie mit F4SE vorlag; dort wird nur geprüft, wenn der Kern die Version exportiert.

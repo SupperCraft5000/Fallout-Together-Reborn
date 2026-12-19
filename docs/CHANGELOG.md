@@ -12,6 +12,7 @@ Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 - Inventar-Änderungen von Figuren und Spielern werden gesendet: Handel, Plündern, Aufheben, Fallenlassen, Konsole und Belohnungen (Figuren nur 1.11.240).
 - Angebaute Waffen- und Rüstungsmods werden synchronisiert (Anbauen nur 1.11.240). Neues Protokoll: Client und Server müssen zusammenpassen.
 - Fallengelassene Gegenstände sehen alle Spieler, und nur einer kann sie aufheben (nur 1.11.240). Server-Einstellung `Gameplay:bEnableItemDrops` ist für Fallout 4 standardmäßig an.
+- Fraktionsänderungen und Höchstwerte von Figuren werden richtig übertragen (Upstream-Fixes #794, #734).
 - F4SE startet vor dem Spiel, Plugins finden ihre Abhängigkeiten. Server: `ModPolicy:bAllowF4SE`.
 - Fremde Spieler schauen sichtbar dorthin, wo ihr Spieler hinschaut (nur 1.11.240).
 - Server: `Gameplay:bAllowConsoleCommands` und `ToggleConsoleCommands` sperren getippte Konsolenbefehle außer `tfc`, `tm`, `coc` (Sperre nur 1.11.240).

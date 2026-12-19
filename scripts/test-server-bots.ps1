@@ -20,8 +20,13 @@ $server = Start-Process -FilePath (Join-Path $Bin 'FalloutTogetherServer.exe') -
     -RedirectStandardOutput $serverOut -RedirectStandardError (Join-Path $Run 'server.err.log')
 $failed = @()
 try {
-    Start-Sleep -Seconds 3
+    # Warten, bis der Server lauscht; ein fester Wert war bei langsamem Start zu kurz
+    $deadline = (Get-Date).AddSeconds(30)
+    while (-not $server.HasExited -and (Get-Date) -lt $deadline -and -not (Select-String -Path $serverOut -Pattern 'started on port' -Quiet -ErrorAction SilentlyContinue)) {
+        Start-Sleep -Milliseconds 200
+    }
     if ($server.HasExited) { throw "Server beendet sich sofort (Exit $($server.ExitCode)), siehe $serverOut" }
+    if ((Get-Date) -ge $deadline) { throw "Server lauscht nach 30 s noch nicht, siehe $serverOut" }
 
     # Falsches Passwort muss abgewiesen werden
     $out = & (Join-Path $Bin 'FalloutBot.exe') "127.0.0.1:$Port" 'Eindringling' 5 'falsch'

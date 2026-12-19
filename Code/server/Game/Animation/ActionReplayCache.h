@@ -23,6 +23,8 @@ public:
     /// Appends actions to the replay cache
     void AppendAll(const Vector<ActionEvent>& acActions) noexcept;
 
+    void Clear() noexcept;
+
     const Vector<ActionEvent>& GetActions() const noexcept { return m_actions; };
 
 private:

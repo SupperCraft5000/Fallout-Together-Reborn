@@ -112,6 +112,12 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-19: review of dev against main
+- Reviewed all code changes of `dev` against `main`; parts taken from upstream by comparing with `upstream/dev`.
+- Fixed three old bugs from the upstream base (already fixed there): the server only sent faction changes for unchanged actors (inverted condition, upstream #794); changed actor value maximums went out as normal values (upstream #734); the animation replay cache is cleared on respawn.
+- `scripts/test-server-bots.ps1` waits for "started on port" instead of a fixed 3 seconds; with a slow server start the test otherwise failed for no reason.
+- No findings: ownership handover, adaptive playback, workshop sync, VATS, Papyrus names, server settings file, string cache.
+
 ## Status 2026-12-19: F4SE loader, server drops repaired (not tested in the game)
 - F4SE now loads before the game starts (in `RunTiltedInit` after the hooks) instead of in `BeginMain`, so F4SE and its plugins start as with `f4se_loader`. The core DLL is looked up by runtime version (`f4se_1_10_163.dll`, `f4se_1_11_240.dll`), and dependencies next to the plugins in `Data\F4SE\Plugins` are found (after `dev-ft` 67fc5a36).
 - The minimum version and the F4SE core check (`F4SECore_Version`) apply **only on next-gen** (0.7.9 and up). The old-gen (0.6.23) values could not be checked because no test copy with F4SE was available; there it is only checked when the core exports the version.

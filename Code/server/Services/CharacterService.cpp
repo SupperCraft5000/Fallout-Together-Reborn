@@ -547,6 +547,10 @@ void CharacterService::OnRequestRespawn(const PacketEvent<RequestRespawn>& acMes
         return;
     }
 
+    // Replay cache needs to be cleared when a character respawns (upstream dev)
+    if (auto* pAnimationComponent = m_world.try_get<AnimationComponent>(*it))
+        pAnimationComponent->ActionsReplayCache.Clear();
+
     auto& ownerComponent = view.get<OwnerComponent>(*it);
     if (ownerComponent.GetOwner() == acMessage.pPlayer)
     {
@@ -929,7 +933,7 @@ void CharacterService::ProcessFactionsChanges() const noexcept
         auto& ownerComponent = characterView.get<OwnerComponent>(entity);
 
         // If we have nothing new to send skip this
-        if (characterComponent.IsDirtyFactions())
+        if (!characterComponent.IsDirtyFactions())
             continue;
 
         for (auto pPlayer : m_world.GetPlayerManager())
