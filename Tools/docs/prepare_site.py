@@ -73,7 +73,8 @@ def main():
 def write_overrides():
     """hreflang-Verweise zwischen deutscher und englischer Fassung derselben Seite, für Suchmaschinen."""
     names = {lang: {name for l, name in PAGES.values() if l == lang} for lang in ("de", "en")}
-    lines = ['{% extends "base.html" %}', "{% block extrahead %}", "{{ super() }}"]
+    lines = ['{% extends "base.html" %}', "{% block extrahead %}", "{{ super() }}",
+             '<meta name="google-site-verification" content="J_a2rMbtU0HtiO8YUqgDOTFDVjhPGQ-gGzoBiKa2K4Y">']
     first = True
     for name in sorted(names["de"] & names["en"]):
         lines.append(("{% if " if first else "{% elif ") + f'page and page.file and page.file.src_uri == "{name}" %}}')
