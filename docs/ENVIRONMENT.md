@@ -5,7 +5,8 @@
 |---|---|---|
 | `FTR_WORK` | alle Skripte | Kurzer Arbeitsordner, zum Beispiel `D:\ftr`. Enthält den xmake-Cache (`xg`), Testkopien (`Fallout4-A`, `Fallout4-B`), Testprofil (`profile`), Ghidra-Daten (`ghidra`) und Arbeitskopien der exe (`exe-1.10.163`, `exe-1.11.240`) |
 | `FTR_XMAKE` | `scripts/xm.ps1`, optional | Pfad zur `xmake.exe`, Standard ist xmake aus dem `PATH` |
-| `FTR_GAME_DIR` | `scripts/make-testcopy-ng.ps1` | Fallout-4-Ordner, aus dem die Testkopie entsteht. Wird nur gelesen |
+| `FTR_GAME_DIR` | `scripts/make-testcopy-ng.ps1` | Fallout-4-Ordner, aus dem die Testkopie entsteht. Wird nur gelesen. Hardlinks gehen nur auf demselben Laufwerk, `FTR_WORK` muss also auf dem Laufwerk des Spiels liegen |
+| `FTR_PYTHON` | `scripts/make-testcopy-ng.ps1`, optional | Pfad zur `python.exe`, Standard ist `python` aus dem `PATH` |
 | `FTR_GHIDRA` | `Tools/port/ghidra/run-*.ps1` | Ghidra-Ordner mit `support\analyzeHeadless.bat` |
 | `FTR_JAVA_HOME` | `Tools/port/ghidra/run-*.ps1` | JDK für Ghidra |
 
