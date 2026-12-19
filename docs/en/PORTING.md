@@ -76,6 +76,7 @@ Truth: CommonLibF4 pairs (OG ID, NG ID) + `version-1-11-191-0.bin` → 2,066 pai
 - Found: 80 (`data/offsets-1-11-240-0.csv`). Path A (direct) and path B (through 1.11.191) agree on all
   77 shared mappings.
 - Open: 53 (`data/open-1-11-240-0.csv`): 46 functions, 7 data.
+- As of 2026-12-19: all resolved except `ctor` 994875 (only needed on old-gen), through the NG Address Library, manual work and synthetic IDs (`data/final-1-11-240-0.csv`).
 
 ## Open addresses: ideas
 - Similarity measure per function: set of mapped callers/callees/data targets/strings/immediates,

@@ -21,7 +21,16 @@
 World::World()
 {
     m_spAdminService = std::make_shared<AdminService>(*this, m_dispatcher);
-    spdlog::default_logger()->sinks().push_back(std::static_pointer_cast<spdlog::sinks::sink>(m_spAdminService));
+    // The default logger and its sink list come from the runner exe, which has its own allocator instance.
+    // Growing that list here freed the runner's memory with this module's mimalloc ("mi_free: pointer does
+    // not point to a valid heap space" on every start), so build a logger of our own with the admin sink added.
+    const auto pDefaultLogger = spdlog::default_logger();
+    std::vector<spdlog::sink_ptr> sinks(pDefaultLogger->sinks().begin(), pDefaultLogger->sinks().end());
+    sinks.push_back(std::static_pointer_cast<spdlog::sinks::sink>(m_spAdminService));
+    auto pLogger = std::make_shared<spdlog::logger>(pDefaultLogger->name(), sinks.begin(), sinks.end());
+    pLogger->set_level(pDefaultLogger->level());
+    pLogger->flush_on(pDefaultLogger->flush_level());
+    spdlog::set_default_logger(std::move(pLogger));
 
     ctx().emplace<CharacterService>(*this, m_dispatcher);
     ctx().emplace<PlayerService>(*this, m_dispatcher);

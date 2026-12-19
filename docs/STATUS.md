@@ -112,6 +112,12 @@ Seit 2026-12-04 in `dev`, seit 2026-12-19 auch in `main` (v0.3.0). Alle Ziele ge
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-19: Server-Meldungen beim Start behoben
+- **`mi_free: pointer does not point to a valid heap space`** bei jedem Start: Runner-exe und `FTServer.dll` haben je eine eigene mimalloc-Instanz. `World::World` hängte den Admin-Sink an die Sink-Liste des Loggers aus der exe; beim Vergrößern gab die DLL den Speicher der exe frei. Gefunden mit einem vorübergehenden `mi_register_error`-Handler samt Stacktrace. Jetzt baut die DLL einen eigenen Standard-Logger aus denselben Sinks plus Admin-Sink. Meldungen der Runner-exe selbst erreichen den Admin-Sink nicht mehr. stderr bleibt leer, auch beim harten Beenden.
+- **`Sentry init failed`:** Ohne DSN startet das Crashpad-Backend gar nicht, es wurde also nichts aufgezeichnet. Sentry läuft jetzt nur, wenn `SENTRY_DSN` gesetzt ist. Der Client schreibt seine Dumps weiter selbst (`client/CrashHandler.cpp`).
+- Der Serverlisten-Ping existiert nicht mehr, der Eintrag unter „Bekannte Probleme“ war veraltet. `data/open-1-11-240-0.csv` enthält nur noch die wirklich offene ID.
+- Bot-Test und `TPTests` grün.
+
 ## Stand 2026-12-19: Fremde Figuren ohne lokale Bewegung (nur Next-Gen, ungetestet)
 - Nach upstream dev-ft 0a5e80bf: `Actor::UpdateMovementPrimary` wird für fremde Figuren übersprungen, sie folgen nur noch den Positionen des Besitzers. Der Schrittwert des Bewegungs-Controllers bleibt dabei gültig, damit `ForcePosition` den Controller weiter mitsetzen kann.
 - Neu: `Havok/hkStepInfo.h`, `Havok/bhkCharacterController.h/.cpp` (`stepInfo` bei 0x150, laut CommonLibF4 und Upstream), `AIProcess::GetCharController`.
@@ -202,7 +208,7 @@ Von Hand portiert, weil sich die Commits von `dev-ft` nicht direkt übernehmen l
 - Regressionstest 1.10.163 mit den Next-Gen-Änderungen und dem Shutdown-Hook.
 
 ## Offene Aufgaben (nach Priorität)
-1. **42 offene Adressen für 1.11.240** (`data/open-1-11-240-0.csv`): siehe Datei; außerdem 2 RTTI-Namen ohne Treffer (`data/rtti-1-11-240-0.missing.csv`).
+1. **Adressen für 1.11.240:** Offen ist nur noch `ctor` 994875 (`data/open-1-11-240-0.csv`), den Next-Gen nicht braucht (eigener Weg in `SaveLoad.cpp`). Außerdem 2 RTTI-Namen ohne Treffer (`data/rtti-1-11-240-0.missing.csv`). Für neue Versionen gelten die Ideen weiter:
    Ideen: Ähnlichkeitsvergleich (Aufrufer/Aufgerufene/Strings/Konstanten), Querverweise aus bekannten Funktionen,
    F4SE-NG-Quellen (benannte Adressen), manuell im Disassembler. Siehe docs/PORTING.md.
 2. **Struktur-Offsets und VTable-Indizes** im Client für Next-Gen prüfen (Klassengrößen/Felder haben sich teils
@@ -212,15 +218,12 @@ Von Hand portiert, weil sich die Commits von `dev-ft` nicht direkt übernehmen l
 5. Upstream-Hinweis: Off-by-one-Fehler (docs/FINDINGS.md) betrifft nur Fallout; Skyrim nutzt den anderen Loader.
 
 ## Bekannte Probleme / Bugs
-- Server schreibt bei jedem Start `mi_free: pointer does not point to a valid heap space` nach stderr, vor jedem Client. Ursache offen, bisher ohne Folgen.
 - Begleiter werden nicht synchronisiert: In jedem Client muss der Begleiter einzeln angesprochen werden (Dogmeat getestet). Niedrige Priorität, Vorrang hat der Port auf die neueste Version.
 - Spiel friert beim Beenden ein (einmal bei Red Rocket beobachtet, Exit-Code `0xCFFFFFFF`, Windows-Ereignis 1002). Im Spiel selbst nicht aufgetreten, Ursache offen. Ein früherer Lauf endete sauber mit Exit-Code 0.
 - Launcher auf 1.11.240 ohne vollständige Offsets: bricht absichtlich mit Meldung ab und schreibt
   `logs\missing-offsets-<version>.txt`. Mit `TP_ALLOW_MISSING_OFFSETS=1` geht es weiter (Absturz erwartet).
-- Server: beim harten Beenden meldet mimalloc `mi_free: pointer does not point to a valid heap space` (nur beim Kill).
-- Server: Sentry-Init und Serverlisten-Ping schlagen fehl (egal für LAN).
 - Launcher findet die Spielinstallation sonst über die Bethesda-Registry → für Testkopien immer `--exePath` angeben.
-- `Code/client/main.cpp` öffnet bei fehlender Address Library eine Nexus-Seite (Upstream-Verhalten).
+- Fehlt die Address Library, zeigt `Code/client/main.cpp` einen Fehlerdialog. Ein Knopf darin öffnet die Nexus-Seite (Upstream-Verhalten).
 
 ## Versionen
 | | |

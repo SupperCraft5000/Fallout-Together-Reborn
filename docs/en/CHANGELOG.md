@@ -6,6 +6,9 @@ Not tested in the game yet, see [STATUS.md](STATUS.md).
 ### New
 - Remote players and NPCs no longer compute their own movement, they only follow the owner (1.11.240 only).
 
+### Fixed
+- Server: mimalloc and Sentry error messages on every start.
+
 ## v0.3.0 (2026-12-19)
 Pre-release. Most changes are not tested in the game yet, see [STATUS.md](STATUS.md).
 

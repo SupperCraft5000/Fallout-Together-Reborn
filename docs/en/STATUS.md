@@ -112,6 +112,12 @@ In `dev` since 2026-12-04, also in `main` since 2026-12-19 (v0.3.0). All targets
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-19: server start messages fixed
+- **`mi_free: pointer does not point to a valid heap space`** on every start: the runner exe and `FTServer.dll` each have their own mimalloc instance. `World::World` appended the admin sink to the sink list of the logger from the exe; when the list grew, the DLL freed the exe's memory. Found with a temporary `mi_register_error` handler printing a stack trace. Now the DLL builds its own default logger from the same sinks plus the admin sink. Messages of the runner exe itself no longer reach the admin sink. stderr stays empty, also on hard termination.
+- **`Sentry init failed`:** without a DSN the crashpad backend does not start at all, so nothing was recorded. Sentry now only runs when `SENTRY_DSN` is set. The client still writes its own dumps (`client/CrashHandler.cpp`).
+- The server list ping no longer exists, the entry under "Known issues" was outdated. `data/open-1-11-240-0.csv` only holds the ID that is really open.
+- Bot test and `TPTests` green.
+
 ## Status 2026-12-19: remote actors without local movement (next-gen only, untested)
 - After upstream dev-ft 0a5e80bf: `Actor::UpdateMovementPrimary` is skipped for remote actors, they only follow the owner's positions. The movement controller's step stays valid so `ForcePosition` can still move the controller along.
 - New: `Havok/hkStepInfo.h`, `Havok/bhkCharacterController.h/.cpp` (`stepInfo` at 0x150, per CommonLibF4 and upstream), `AIProcess::GetCharController`.
@@ -202,7 +208,7 @@ Ported by hand, because the `dev-ft` commits do not apply directly. Launcher bui
 - Regression test on 1.10.163 with the Next-Gen changes and the shutdown hook.
 
 ## Open tasks (by priority)
-1. **42 open addresses for 1.11.240** (`data/open-1-11-240-0.csv`): see the file; also 2 RTTI names without a hit (`data/rtti-1-11-240-0.missing.csv`).
+1. **Addresses for 1.11.240:** only `ctor` 994875 is still open (`data/open-1-11-240-0.csv`), and next-gen does not need it (own path in `SaveLoad.cpp`). Also 2 RTTI names without a hit (`data/rtti-1-11-240-0.missing.csv`). For new versions the ideas still apply:
    Ideas: similarity comparison (callers/callees/strings/constants), cross references from known functions,
    F4SE-NG sources (named addresses), manually in the disassembler. See [PORTING.md](PORTING.md).
 2. **Check structure offsets and VTable indices** in the client for Next-Gen (class sizes and fields changed in
@@ -212,15 +218,12 @@ Ported by hand, because the `dev-ft` commits do not apply directly. Launcher bui
 5. Upstream note: the off-by-one bug ([FINDINGS.md](FINDINGS.md)) only affects Fallout; Skyrim uses the other loader.
 
 ## Known problems and bugs
-- On every start the server writes `mi_free: pointer does not point to a valid heap space` to stderr, before any client. Cause open, no consequences so far.
 - Companions are not synced: the companion must be talked to separately in each client (tested with Dogmeat). Low priority, porting to the newest version comes first.
 - The game freezes on exit (observed once at Red Rocket, exit code `0xCFFFFFFF`, Windows event 1002). It did not occur in the game itself, cause open. An earlier run ended cleanly with exit code 0.
 - Launcher on 1.11.240 without complete offsets: stops on purpose with a message and writes
   `logs\missing-offsets-<version>.txt`. With `TP_ALLOW_MISSING_OFFSETS=1` it continues (crash expected).
-- Server: on hard termination mimalloc reports `mi_free: pointer does not point to a valid heap space` (only on kill).
-- Server: Sentry init and server list ping fail (irrelevant for LAN).
 - The launcher otherwise finds the game installation through the Bethesda registry, so always pass `--exePath` for test copies.
-- `Code/client/main.cpp` opens a Nexus page if the Address Library is missing (upstream behaviour).
+- If the Address Library is missing, `Code/client/main.cpp` shows an error dialog. One of its buttons opens the Nexus page (upstream behaviour).
 
 ## Versions
 | | |

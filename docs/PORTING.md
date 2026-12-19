@@ -76,6 +76,7 @@ Wahrheit: CommonLibF4-Paare (OG-ID, NG-ID) + `version-1-11-191-0.bin` → 2.066 
 - Gefunden: 80 (`data/offsets-1-11-240-0.csv`). Weg A (direkt) und Weg B (über 1.11.191) stimmen in allen
   77 gemeinsamen Zuordnungen überein.
 - Offen: 53 (`data/open-1-11-240-0.csv`): 46 Funktionen, 7 Daten.
+- Stand 2026-12-19: Bis auf `ctor` 994875 (nur Old-Gen nötig) sind alle aufgelöst, über die NG-Address-Library, Handarbeit und synthetische IDs (`data/final-1-11-240-0.csv`).
 
 ## Offene Adressen – Ideen
 - Ähnlichkeitsmaß pro Funktion: Menge zugeordneter Aufrufer/Aufgerufener/Datenziele/Strings/Immediates,

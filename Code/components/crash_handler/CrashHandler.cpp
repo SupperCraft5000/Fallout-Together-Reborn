@@ -75,8 +75,18 @@ void InstallCrashHandler(bool aServer, bool aSkyrim)
 
     sentry_options_t* options = sentry_options_new();
 
+    // No DSN on purpose, the upstream Sentry project is not ours to send to. Without a DSN the crashpad
+    // backend cannot start ("Sentry init failed" on every start), so only run Sentry when SENTRY_DSN is set.
+    // The client writes its own crash dumps (client/CrashHandler.cpp).
+    const char* pDsn = sentry_options_get_dsn(options);
+    if (!pDsn || !*pDsn)
+    {
+        sentry_options_free(options);
+        spdlog::debug("Sentry is off, SENTRY_DSN is not set");
+        return;
+    }
+
     sentry_options_set_database_path(options, ".sentry-native");
-    // No DSN on purpose: reports stay on this PC, the upstream Sentry project is not ours to send to.
 
     sentry_options_set_auto_session_tracking(options, false);
     sentry_options_set_symbolize_stacktraces(options, true);
