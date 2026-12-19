@@ -28,7 +28,7 @@ struct AuthenticationRequest final : ClientMessage
     }
 
     uint64_t DiscordId{};
-    bool SKSEActive{};
+    bool SKSEActive{}; // F4SE is active; legacy wire field name.
     bool MO2Active{};
     String Token{};
     String Version{};

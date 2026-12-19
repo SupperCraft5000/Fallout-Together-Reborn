@@ -112,6 +112,14 @@ Seit 2026-12-04 in `dev`, `main` ist noch v0.2.0. Alle Ziele gebaut, `TPTests` g
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-19: F4SE-Loader, Server-Drops repariert (im Spiel ungetestet)
+- F4SE wird jetzt vor dem Spielstart geladen (in `RunTiltedInit` nach den Hooks) statt erst in `BeginMain`, damit F4SE und seine Plugins wie mit `f4se_loader` starten. Die Kern-DLL wird gezielt nach Laufzeitversion gesucht (`f4se_1_10_163.dll`, `f4se_1_11_240.dll`), Abhängigkeiten neben den Plugins in `Data\F4SE\Plugins` werden gefunden (nach `dev-ft` 67fc5a36).
+- Mindestversion und Prüfung des F4SE-Kerns (`F4SECore_Version`) gelten **nur auf Next-Gen** (ab 0.7.9). Für Old-Gen (0.6.23) konnten die Werte nicht geprüft werden, weil keine Testkopie mit F4SE vorlag; dort wird nur geprüft, wenn der Kern die Version exportiert.
+- Server: neue Einstellung `ModPolicy:bAllowF4SE` (Standard an, `bAllowSKSE` muss ebenfalls an sein); Ablehnungen und `ShowMOPOStats` nennen F4SE. Die Ablehnungsmeldung listete MO2 bisher immer mit auf, das ist behoben. Kein Protokollwechsel.
+- **Fehler aus Inventar-Schritt 3 behoben:** Der Server definiert `TP_FALLOUT`, nicht `TP_FALLOUT4`. Die Drop-Verwaltung des Servers (Merken, Senden beim Zellwechsel, Erster gewinnt, `bEnableItemDrops` standardmäßig an) war deshalb gar nicht übersetzt. Sie ist jetzt aktiv.
+- Nicht übernommen: die Windows-DLL-Testfälle (`Code/tests/windows`) aus 67fc5a36.
+- Im Spiel zu prüfen, auf Old-Gen und Next-Gen: Lädt F4SE, und zeigt sein Log die Plugins?
+
 ## Stand 2026-12-13: Durchsicht der ungetesteten Ports
 - Zwei Fehler behoben: Beim Entfernen von Gegenständen über das Netz (`AddOrRemoveItem`) bekam die Engine eine negative Anzahl und entfernte nichts; das betraf fremde Inventar-Änderungen und das Zurückgeben bei abgelehntem Aufheben (wie in `dev-ft` behoben). Und beim Platzieren fremder Drops war `NEW_REFR_DATA::refrToPlace` nicht gesetzt, was die Engine abstürzen lassen konnte.
 - Offen für den Spieltest: Ob Fallout das Blickziel in First Person, Menüs und auf Möbeln einfriert wie Skyrim (dort behebt 711ca1b8 das über die Kamera).
@@ -188,7 +196,7 @@ Von Hand portiert, weil sich die Commits von `dev-ft` nicht direkt übernehmen l
 2. **Struktur-Offsets und VTable-Indizes** im Client für Next-Gen prüfen (Klassengrößen/Felder haben sich teils
    geändert; Referenz: CommonLibF4-NG). Erst im Spieltest sichtbar.
 3. **Echter Zwei-Spieler-Test auf 1.10.163** (`-Clients 2` oder zwei PCs), längere Sitzung mit `-Hold`.
-4. **F4SE für 1.11.240** (0.7.9+) im Spielordner; der Client lädt F4SE selbst, wenn vorhanden.
+4. **F4SE für 1.11.240** (0.7.9+) im Spielordner; der Client lädt F4SE selbst vor dem Spielstart, wenn vorhanden.
 5. Upstream-Hinweis: Off-by-one-Fehler (docs/FINDINGS.md) betrifft nur Fallout; Skyrim nutzt den anderen Loader.
 
 ## Bekannte Probleme / Bugs

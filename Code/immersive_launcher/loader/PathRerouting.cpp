@@ -3,6 +3,7 @@
 
 #include "PathRerouting.h"
 #include <TiltedCore/Filesystem.hpp>
+#include <ScriptExtenderInfo.h>
 #include <Windows.h>
 
 namespace loader
@@ -16,6 +17,10 @@ void InstallPathRouting(const std::filesystem::path& gamePath)
     AddDllDirectory(appPath.c_str());
     AddDllDirectory(gamePath.c_str());
     SetCurrentDirectoryW(gamePath.c_str());
+
+    // F4SE loads plugins by absolute path, but their sibling dependencies
+    // are excluded by our restricted default search path unless added here.
+    AddDllDirectory((gamePath / ScriptExtender::kPluginDirectory).c_str());
 
     std::wstring pathBuf;
     pathBuf.resize(32768);

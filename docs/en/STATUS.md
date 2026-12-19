@@ -112,6 +112,14 @@ In `dev` since 2026-12-04, `main` is still v0.2.0. All targets build, `TPTests` 
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-19: F4SE loader, server drops repaired (not tested in the game)
+- F4SE now loads before the game starts (in `RunTiltedInit` after the hooks) instead of in `BeginMain`, so F4SE and its plugins start as with `f4se_loader`. The core DLL is looked up by runtime version (`f4se_1_10_163.dll`, `f4se_1_11_240.dll`), and dependencies next to the plugins in `Data\F4SE\Plugins` are found (after `dev-ft` 67fc5a36).
+- The minimum version and the F4SE core check (`F4SECore_Version`) apply **only on next-gen** (0.7.9 and up). The old-gen (0.6.23) values could not be checked because no test copy with F4SE was available; there it is only checked when the core exports the version.
+- Server: new setting `ModPolicy:bAllowF4SE` (on by default, `bAllowSKSE` must be on too); refusals and `ShowMOPOStats` name F4SE. The refusal message always listed MO2 as well, which is fixed. No protocol change.
+- **Bug from inventory step 3 fixed:** the server defines `TP_FALLOUT`, not `TP_FALLOUT4`. The server's drop handling (tracking, sending on cell change, first pickup wins, `bEnableItemDrops` on by default) was therefore not compiled at all. It is active now.
+- Not ported: the Windows DLL test cases (`Code/tests/windows`) from 67fc5a36.
+- To check in the game, on old-gen and next-gen: does F4SE load, and does its log show the plugins?
+
 ## Status 2026-12-13: review of the untested ports
 - Two bugs fixed: removing items over the network (`AddOrRemoveItem`) gave the engine a negative count, so nothing was removed; this affected other players' inventory changes and giving an item back after a denied pickup (as fixed in `dev-ft`). And placing other players' drops left `NEW_REFR_DATA::refrToPlace` unset, which could crash the engine.
 - Open for the game test: whether Fallout freezes the look-at target in first person, menus and on furniture like Skyrim (711ca1b8 fixes that there through the camera).
@@ -188,7 +196,7 @@ Ported by hand, because the `dev-ft` commits do not apply directly. Launcher bui
 2. **Check structure offsets and VTable indices** in the client for Next-Gen (class sizes and fields changed in
    places; reference: CommonLibF4-NG). Only visible in a game test.
 3. **Real two-player test on 1.10.163** (`-Clients 2` or two PCs), longer session with `-Hold`.
-4. **F4SE for 1.11.240** (0.7.9+) in the game folder; the client loads F4SE itself if present.
+4. **F4SE for 1.11.240** (0.7.9+) in the game folder; the client loads F4SE itself before the game starts, if present.
 5. Upstream note: the off-by-one bug ([FINDINGS.md](FINDINGS.md)) only affects Fallout; Skyrim uses the other loader.
 
 ## Known problems and bugs

@@ -1,41 +1,21 @@
+#include <TiltedOnlinePCH.h>
 
 #include <ScriptExtender.h>
-#include <TiltedOnlinePCH.h>
+#include <ScriptExtenderInfo.h>
 #include <VersionDb.h>
 
+#include <spdlog/fmt/xchar.h>
+
+#pragma comment(lib, "version.lib")
+
+// F4SE loader, after upstream dev-ft 67fc5a36. Unlike upstream (next-gen only) this also loads the old-gen core:
+// the minimum file version and the F4SECore_Version check are only enforced on next-gen, the values for the
+// old-gen core are not verified here.
 namespace
 {
-constexpr wchar_t kScriptExtenderName[] =
-#if TP_SKYRIM
-    L"skse64"
-#elif TP_FALLOUT
-    L"f4se"
-#endif
-    ;
+HMODULE s_scriptExtenderModule{nullptr};
 
-constexpr char kScriptExtenderEntrypoint[] =
-#if TP_SKYRIM
-    "StartSKSE"
-#elif TP_FALLOUT
-    "StartF4SE"
-#endif
-    ;
-
-constexpr size_t kScriptExtenderNameLength = sizeof(kScriptExtenderName) / sizeof(wchar_t) - 1;
-
-// AE+ only
-// Use this to raise the SKSE baseline
-constexpr int kSKSEMinBuild = 20100;
-
-HMODULE g_SKSEModuleHandle{nullptr};
-
-struct FileVersion
-{
-    static constexpr uint8_t scVersionSize = 4;
-    DWORD versions[scVersionSize];
-};
-
-int GetFileVersion(const std::filesystem::path& acFilePath, FileVersion& aVersion)
+int GetFileVersion(const std::filesystem::path& acFilePath, std::array<uint32_t, 4>& aVersion)
 {
     const auto filename = acFilePath.c_str();
 
@@ -51,119 +31,100 @@ int GetFileVersion(const std::filesystem::path& acFilePath, FileVersion& aVersio
     }
     VS_FIXEDFILEINFO* pvi;
     sz = sizeof(VS_FIXEDFILEINFO);
-    if (!VerQueryValueA(&buf[0], "\\", reinterpret_cast<LPVOID*>(&pvi), reinterpret_cast<unsigned int*>(&sz)))
+    if (!VerQueryValueA(&buf[0], "\\", reinterpret_cast<LPVOID*>(&pvi), reinterpret_cast<unsigned int*>(&sz)) || sz < sizeof(VS_FIXEDFILEINFO) ||
+        pvi->dwSignature != VS_FFI_SIGNATURE)
     {
         return 3;
     }
 
-    aVersion.versions[0] = pvi->dwProductVersionMS >> 16;
-    aVersion.versions[1] = pvi->dwFileVersionMS & 0xFFFF;
-    aVersion.versions[2] = pvi->dwFileVersionLS >> 16;
-    aVersion.versions[3] = pvi->dwFileVersionLS & 0xFFFF;
+    aVersion[0] = pvi->dwFileVersionMS >> 16;
+    aVersion[1] = pvi->dwFileVersionMS & 0xFFFF;
+    aVersion[2] = pvi->dwFileVersionLS >> 16;
+    aVersion[3] = pvi->dwFileVersionLS & 0xFFFF;
 
     return 0;
 }
 
-std::string GetSKSEStyleExeVersion()
+// f4se_1_10_163.dll, f4se_1_11_240.dll
+std::wstring GetCoreFilename(const std::array<uint32_t, 4>& acRuntimeVersion)
 {
-    // make sure newer than anniversary!
-    auto exeBuild = VersionDb::Get().GetLoadedVersionString();
-    std::replace(exeBuild.begin(), exeBuild.end(), '.', '_');
-
-    // chop off empty patch numbers for instance "1.6.323.0 becomes "1_6_323"
-    auto patchPos = exeBuild.find_last_of("_0");
-    if (patchPos != std::string::npos)
-    {
-        exeBuild.erase(exeBuild.begin() + (patchPos - 1), exeBuild.end());
-    }
-
-    return exeBuild;
+    std::wstring filename = fmt::format(L"{}_{}_{}_{}", ScriptExtender::kDllPrefix, acRuntimeVersion[0], acRuntimeVersion[1], acRuntimeVersion[2]);
+    if (acRuntimeVersion[3] != 0)
+        filename += fmt::format(L"_{}", acRuntimeVersion[3]);
+    return filename + L".dll";
 }
 } // namespace
 
 bool IsScriptExtenderLoaded()
 {
-    return g_SKSEModuleHandle;
+    return s_scriptExtenderModule != nullptr;
 }
 
-void LoadScriptExender()
+void LoadScriptExtender(const std::filesystem::path& acGamePath, const std::array<uint32_t, 4>& acRuntimeVersion)
 {
-    const auto exeVerson{GetSKSEStyleExeVersion()};
-
-    // Get the path of the game, where the Script Extender dll resides
-    const auto gameDir = std::filesystem::current_path();
-
-    std::list<std::filesystem::path> dllMatches;
-    for (const auto& dirEntry : std::filesystem::directory_iterator(gameDir))
-    {
-        const auto& path = dirEntry.path();
-        if (path.extension() != L".dll")
-            continue;
-
-        auto fileName = path.filename().wstring();
-        if (fileName.length() < kScriptExtenderNameLength)
-            continue;
-
-        if (fileName.substr(0, kScriptExtenderNameLength) == kScriptExtenderName)
-        {
-            dllMatches.push_back(path);
-        }
-    }
-
-    // and before you ask, no, they dont expose it via file version info
-    std::filesystem::path* needle = nullptr;
-    for (auto& match : dllMatches)
-    {
-        auto fname = match.filename().string();
-        auto ptr = &fname[kScriptExtenderNameLength + 1];
-        // make extra sure!
-        if (std::strncmp(ptr, exeVerson.c_str(), exeVerson.length()) == 0)
-        {
-            needle = &match;
-            break;
-        }
-    }
-
-    if (!needle)
+    if (s_scriptExtenderModule)
         return;
 
-    FileVersion fileVersion;
-    if (GetFileVersion(*needle, fileVersion) != 0)
+    const bool cIsNextGen = VersionDb::Get().IsFallout4NextGen();
+
+    const auto path = acGamePath / GetCoreFilename(acRuntimeVersion);
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(path, error))
     {
-        spdlog::error("Unable to verify Script Extender version");
+        spdlog::info("{} is not installed for this runtime; continuing without the script extender", ScriptExtender::kName);
         return;
     }
 
-    auto skseVersion = fmt::format("v{}.{}.{}.{}", fileVersion.versions[0], fileVersion.versions[1], fileVersion.versions[2], fileVersion.versions[3]);
-
-#if TP_SKYRIM
-    // nice try.
-    int SkseVCum = fileVersion.versions[0] * 1000000 + fileVersion.versions[1] * 10000 + fileVersion.versions[2] * 100 + fileVersion.versions[3];
-    if (SkseVCum < kSKSEMinBuild)
+    std::array<uint32_t, 4> version{};
+    if (GetFileVersion(path, version) != 0)
     {
-        spdlog::error("Pre anniversary Script Extender is unsupported");
+        spdlog::error("Unable to verify {} version", ScriptExtender::kName);
         return;
     }
-#endif
 
-    if (g_SKSEModuleHandle = LoadLibraryW(needle->c_str()))
+    if (cIsNextGen && version < ScriptExtender::kMinimumNextGenFileVersion)
     {
-        if (auto* pStartSKSE = reinterpret_cast<void (*)()>(GetProcAddress(g_SKSEModuleHandle, kScriptExtenderEntrypoint)))
-        {
-            spdlog::info(
-                "Starting SKSE {}... be aware that messages that start without a colored [timestamp] prefix are "
-                "logs from the "
-                "Script Extender and its loaded mods.",
-                skseVersion);
+        spdlog::error("{} version is too old for this runtime", ScriptExtender::kName);
+        return;
+    }
 
-            pStartSKSE();
-            spdlog::info("SKSE is active");
-        }
-        else
-            spdlog::warn("SKSE dll doesn't expose StartSKSE(), it may be outdated.");
-    }
-    else
+    const auto module = LoadLibraryExW(path.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    if (!module)
     {
-        spdlog::error("Failed to load {}! Check your privileges or re-download the Script Extender files.", needle->string());
+        spdlog::error("Failed to load {} (error {})", ScriptExtender::kName, GetLastError());
+        return;
     }
+
+    const auto pStart = reinterpret_cast<void (*)()>(GetProcAddress(module, ScriptExtender::kEntrypoint));
+    if (!pStart)
+    {
+        spdlog::error("{} does not export {}", ScriptExtender::kName, ScriptExtender::kEntrypoint);
+        FreeLibrary(module);
+        return;
+    }
+
+    struct CoreVersion
+    {
+        uint32_t dataVersion;
+        uint32_t runtimeVersion;
+    };
+    const auto* pCore = reinterpret_cast<const CoreVersion*>(GetProcAddress(module, "F4SECore_Version"));
+    // Matches MAKE_EXE_VERSION_EX in F4SE's public f4se_version.h.
+    const uint32_t runtime =
+        ((acRuntimeVersion[0] & 0xFF) << 24) | ((acRuntimeVersion[1] & 0xFF) << 16) | ((acRuntimeVersion[2] & 0xFFF) << 4) | (acRuntimeVersion[3] & 0xF);
+    // Required on next-gen as upstream does. On old-gen it is only checked when the core exports it.
+    const bool cCoreMismatch = pCore ? (pCore->dataVersion != 1 || pCore->runtimeVersion != runtime) : cIsNextGen;
+    if (cCoreMismatch)
+    {
+        spdlog::error("{} runtime does not match the loaded Fallout 4 executable", ScriptExtender::kName);
+        FreeLibrary(module);
+        return;
+    }
+
+    s_scriptExtenderModule = module;
+    spdlog::info(
+        "Starting {} {}.{}.{}.{}, messages without a colored [timestamp] prefix come from it and its plugins", ScriptExtender::kName, version[0], version[1],
+        version[2], version[3]);
+    pStart();
+    spdlog::info("{} startup hooks installed", ScriptExtender::kName);
 }

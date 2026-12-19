@@ -19,7 +19,7 @@
 
 namespace
 {
-#if defined(TP_FALLOUT4)
+#if defined(TP_FALLOUT)
 Console::Setting bEnableItemDrops{"Gameplay:bEnableItemDrops", "Syncs dropped items by players", true};
 #else
 Console::Setting bEnableItemDrops{"Gameplay:bEnableItemDrops", "(Experimental) Syncs dropped items by players", false};
@@ -94,7 +94,7 @@ void InventoryService::OnInventoryChanges(const PacketEvent<RequestInventoryChan
     auto& inventoryComponent = view.get<InventoryComponent>(*it);
     inventoryComponent.Content.AddOrRemoveEntry(message.Item);
 
-#if defined(TP_FALLOUT4)
+#if defined(TP_FALLOUT)
     if (bEnableItemDrops && message.Drop && message.DropId && !isRemoteCorpseInteraction)
         AddDroppedItem(*it, message, acMessage.pPlayer);
 #endif
@@ -107,7 +107,7 @@ void InventoryService::OnInventoryChanges(const PacketEvent<RequestInventoryChan
     notify.OwnershipEpoch = message.OwnershipEpoch;
     notify.Item = message.Item;
 
-#if !defined(TP_FALLOUT4)
+#if !defined(TP_FALLOUT)
     // Fallout 4 sends dropped items on their own, see AddDroppedItem
     notify.Drop = bEnableItemDrops && !isRemoteCorpseInteraction ? message.Drop : false;
 #endif

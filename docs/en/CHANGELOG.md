@@ -12,6 +12,7 @@ Not tested in the game yet, see [STATUS.md](STATUS.md).
 - Inventory changes of characters and players are sent: trading, looting, picking up, dropping, console and rewards (characters 1.11.240 only).
 - Attached weapon and armor mods are synced (attaching 1.11.240 only). New protocol: client and server must match.
 - Dropped items are visible to all players and only one can pick them up (1.11.240 only). Server setting `Gameplay:bEnableItemDrops` is on by default for Fallout 4.
+- F4SE starts before the game, plugins find their dependencies. Server: `ModPolicy:bAllowF4SE`.
 - Other players visibly look where their player looks (1.11.240 only).
 - Server: `Gameplay:bAllowConsoleCommands` and `ToggleConsoleCommands` turn off typed console commands except `tfc`, `tm`, `coc` (block only on 1.11.240).
 - VATS runs at normal speed and without kill cams in multiplayer.

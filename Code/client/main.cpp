@@ -1,6 +1,7 @@
 
 #include <TiltedOnlineApp.h>
 #include <TiltedOnlinePCH.h>
+#include <ScriptExtender.h>
 
 #include <Commctrl.h>
 #include <Windows.h>
@@ -85,6 +86,11 @@ void RunTiltedInit(const std::filesystem::path& acGamePath, const String& aExeVe
 
     TiltedOnlineApp::InstallHooks2();
     TP_HOOK_COMMIT;
+
+    // Before the game's CRT startup, so F4SE and its plugins initialize as with f4se_loader (after upstream dev-ft 67fc5a36)
+    int major, minor, revision, patch;
+    VersionDb::Get().GetLoadedVersion(major, minor, revision, patch);
+    LoadScriptExtender(acGamePath, {static_cast<uint32_t>(major), static_cast<uint32_t>(minor), static_cast<uint32_t>(revision), static_cast<uint32_t>(patch)});
 }
 
 void RunTiltedApp()

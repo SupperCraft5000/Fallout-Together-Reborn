@@ -1,5 +1,6 @@
 #include <Components.h>
 #include <GameServer.h>
+#include <ScriptExtenderInfo.h>
 #include <Packet.hpp>
 
 #include <Events/AdminPacketEvent.h>
@@ -47,7 +48,14 @@ Console::Setting bAllowConsoleCommands{"Gameplay:bAllowConsoleCommands", "Lets p
 // ModPolicy Stuff
 Console::Setting bEnableModCheck{"ModPolicy:bEnableModCheck", "Refuse clients whose mods do not match Data/loadorder.txt", false, Console::SettingsFlags::kLocked};
 Console::Setting bAllowSKSE{"ModPolicy:bAllowSKSE", "Allow clients with SKSE active to join", true, Console::SettingsFlags::kLocked};
+Console::Setting bAllowF4SE{"ModPolicy:bAllowF4SE", "Allow players using F4SE to join. The legacy bAllowSKSE setting must also be enabled", true, Console::SettingsFlags::kLocked};
 Console::Setting bAllowMO2{"ModPolicy:bAllowMO2", "Allow clients running Mod Organizer 2 to join", true, Console::SettingsFlags::kLocked};
+
+static bool IsScriptExtenderAllowed()
+{
+    // Keep existing configurations that disabled bAllowSKSE restrictive.
+    return bAllowF4SE && bAllowSKSE;
+}
 
 // -- Commands --
 Console::Command<> TogglePremium(
@@ -117,7 +125,9 @@ Console::Command<> ShowMoPoStatus(
             return aToggle ? "yes" : "no";
         };
 
-        spdlog::get("ConOut")->info("Modcheck enabled: {}\nSKSE allowed: {}\nMO2 allowed: {}", formatStatus(bEnableModCheck), formatStatus(bAllowSKSE), formatStatus(bAllowMO2));
+        spdlog::get("ConOut")->info(
+            "Modcheck enabled: {}\n{} allowed: {}\nMO2 allowed: {}", formatStatus(bEnableModCheck), ScriptExtender::kName, formatStatus(IsScriptExtenderAllowed()),
+            formatStatus(bAllowMO2));
     });
 
 // -- Constants --
@@ -854,21 +864,25 @@ void GameServer::HandleAuthenticationRequest(const ConnectionId_t aConnectionId,
         return;
     }
 
-    bool skseProblem = !bAllowSKSE && acRequest->SKSEActive;
+    bool skseProblem = !IsScriptExtenderAllowed() && acRequest->SKSEActive;
     bool mo2Problem = !bAllowMO2 && acRequest->MO2Active;
 
     if (skseProblem || mo2Problem)
     {
         TiltedPhoques::String response;
         if (skseProblem)
-            response += "SKSE ";
+        {
+            response += ScriptExtender::kName;
+            response += " ";
+        }
         if (mo2Problem)
             response += "MO2 ";
 
         spdlog::info("New player {:x} '{}' tried to connect, but {}{} disallowed - Kicked.", aConnectionId, remoteAddress, response.c_str(), skseProblem && mo2Problem ? "are" : "is");
 
-        serverResponse.SKSEActive = acRequest->SKSEActive;
-        serverResponse.MO2Active = acRequest->MO2Active;
+        // Only what was refused, the client lists these as the reason
+        serverResponse.SKSEActive = skseProblem;
+        serverResponse.MO2Active = mo2Problem;
         sendKick(RT::kClientModsDisallowed);
         return;
     }

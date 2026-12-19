@@ -28,7 +28,7 @@ See [BUILD.md](BUILD.md) (xmake 2.9.5, package pin, precompiled off, MSVC 14.44 
 - Finds the installation through `HKLM\Software\Wow6432Node\Bethesda Softworks\Fallout4` or an HKCU TiltedPhoques key;
   `--exePath` overrides this and stores it in HKCU.
 - Loads `Fallout4.exe` into a reserved area (`exeLoadSz` 0x70000000; 1.11.240 needs 0x425A000).
-- Loads F4SE itself (`f4se_<version>.dll` from the game folder) if present.
+- Loads F4SE itself (`f4se_<version>.dll` from the game folder) before the game starts, if present.
 - In container or sandbox environments (e.g. app containers) it hangs before the first window (wait state LpcReply);
   even a simple MessageBox does not appear there. Start it normally from the user shell.
 
