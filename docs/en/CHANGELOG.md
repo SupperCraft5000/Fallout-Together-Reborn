@@ -1,7 +1,7 @@
 # Changes
 
-## Unreleased
-Not tested in the game yet, see [STATUS.md](STATUS.md).
+## v0.3.1 (2026-12-19)
+Pre-release, not tested in the game yet, see [STATUS.md](STATUS.md).
 
 ### New
 - Remote players and NPCs no longer compute their own movement, they only follow the owner (1.11.240 only).

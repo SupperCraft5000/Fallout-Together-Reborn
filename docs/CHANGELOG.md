@@ -1,7 +1,7 @@
 # Änderungen
 
-## Unveröffentlicht
-Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
+## v0.3.1 (2026-12-19)
+Vorabversion, noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 
 ### Neu
 - Fremde Spieler und NPCs berechnen ihre Bewegung nicht mehr selbst, sie folgen nur dem Besitzer (nur 1.11.240).
