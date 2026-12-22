@@ -25,9 +25,9 @@ OverlayService::OverlayService(World& aWorld, entt::dispatcher& aDispatcher)
     m_playerHealthConnection = aDispatcher.sink<PacketEvent<RequestPlayerHealthUpdate>>().connect<&OverlayService::OnPlayerHealthUpdate>(this);
 }
 
-// Removes html tags, and the spaces between two of them. std::regex recurses for every character, a long message
+// No std::regex, it recurses for every character and a long message
 // could take the server down with it.
-static String StripTags(const String& acText) noexcept
+String OverlayService::StripTags(const String& acText) noexcept
 {
     String result;
     size_t position = 0;
@@ -53,8 +53,8 @@ void sendPlayerMessage(const ChatMessageType acType, const String acContent, Pla
     NotifyChatMessageBroadcast notifyMessage{};
 
     notifyMessage.MessageType = acType;
-    notifyMessage.PlayerName = StripTags(aSendingPlayer->GetUsername());
-    notifyMessage.ChatMessage = StripTags(acContent);
+    notifyMessage.PlayerName = OverlayService::StripTags(aSendingPlayer->GetUsername());
+    notifyMessage.ChatMessage = OverlayService::StripTags(acContent);
 
     auto character = aSendingPlayer->GetCharacter();
 

@@ -19,9 +19,14 @@ class OverlayService
 public:
     OverlayService(World& aWorld, entt::dispatcher& aDispatcher);
 
+    /**
+     * @brief Removes html tags, and the spaces between two of them.
+     */
+    static String StripTags(const String& acText) noexcept;
+
 protected:
     /**
-     * @brief Applies regex on chat message and relays it to other clients.
+     * @brief Removes html from the chat message and relays it to other clients.
      */
     void HandleChatMessage(const PacketEvent<SendChatMessageRequest>& acMessage) const noexcept;
     void HandlePlayerJoin(const PlayerEnterWorldEvent& acEvent) const noexcept;

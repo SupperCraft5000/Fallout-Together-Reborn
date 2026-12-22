@@ -112,6 +112,15 @@ In `dev` since 2026-12-04, also in `main` since 2026-12-19 (v0.3.0). All targets
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-22: fourth review, characters, magic and server scripts (untested in the game)
+Read: on the client `CharacterService`, `MagicService`, overlay, input and Discord, on the server `ScriptService` with the bindings for players, server and components. Not read: the bindings for World, ESLoader and GLM.
+- **Client, factions:** changes only reached actors the client had registered itself. For actors spawned by the server, other players included, they were dropped. For actors still loading they are now kept until loading is done.
+- **Client, after a disconnect:** animations of your own actors piled up in memory without limit while offline. Leftovers of deleted players and queued magic effects are now removed too.
+- **Client, crashes:** an actor without a cell, an AI package for an actor that is not loaded, a wrong NPC template, a location without a name or with a very long one (Discord status), one character too many when reading keyboard input.
+- **Server, scripts:** `Kick` from an event deleted the player while the server was still working with it. The player is now removed on the next update. `addEventHandler` inside an event could crash. A nested event undid a `cancelEvent`.
+- **Server, scripts:** `SetTime` works without a time scale. Long chat messages from scripts can no longer take the server down.
+- Built, `TPTests` and bot test green. The script paths ran with a Lua test script on a real server (kick on join, new handlers inside an event, `SetTime`, 60000 characters of chat), except the nested `cancelEvent`. The client parts need a game test.
+
 ## Status 2026-12-22: third review, server and client services (untested in the game)
 Read: `GameServer.cpp`, the server's services except `ScriptService`, and on the client inventory, objects, quests, player, connection, cells, combat, weather, party, calendar and map. Not read: `CharacterService` and `MagicService` on the client, overlay, input, Discord.
 - **Server, leaving before loading:** if a player had no character yet, the server removed the object with number 0, usually the first player's character.

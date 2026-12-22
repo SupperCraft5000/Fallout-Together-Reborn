@@ -11,6 +11,8 @@ Not tested in the game yet, see [STATUS.md](STATUS.md).
 - Server: hits changed endurance instead of health. Several possible crashes, permission check and minutes of `SetTime`.
 - After a server restart: wrong containers and a frozen game clock fixed.
 - Several possible crashes in the game with actors that are no longer loaded.
+- Faction changes of other players and of actors spawned by the server arrive.
+- Server scripts: `Kick` and `addEventHandler` inside an event no longer crash the server, `SetTime` works without a time scale.
 - Steam tunnel: possible stall, and one lost connection ending the whole tunnel.
 
 ## v0.3.1 (2026-12-19)

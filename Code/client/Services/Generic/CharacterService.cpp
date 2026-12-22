@@ -216,6 +216,8 @@ void CharacterService::DeleteTempActor(const uint32_t aFormId) noexcept
 void CharacterService::OnActorAdded(const ActorAddedEvent& acEvent) noexcept
 {
     Actor* pActor = Cast<Actor>(TESForm::GetById(acEvent.FormId));
+    if (!pActor)
+        return;
 
     if (acEvent.FormId == 0x14)
     {
@@ -235,7 +237,6 @@ void CharacterService::OnActorAdded(const ActorAddedEvent& acEvent) noexcept
 
     if (it != std::end(view))
     {
-        Actor* pActor = Cast<Actor>(TESForm::GetById(acEvent.FormId));
         pActor->GetExtension()->SetRemote(true);
 
         entity = *it;
@@ -326,8 +327,10 @@ void CharacterService::OnDisconnected(const DisconnectedEvent& acDisconnectedEve
             pActor->GetExtension()->SetRemote(false);
     }
 
-    // WaitingFor3D would still apply the server's inventory and factions once the actor loads
-    m_world.clear<WaitingForAssignmentComponent, LocalComponent, RemoteComponent, WaitingFor3D, InterpolationComponent, RemoteAnimationComponent, CacheComponent>();
+    // WaitingFor3D would still apply the server's inventory and factions once the actor loads, LocalAnimationComponent would
+    // collect every action while nobody sends them, and the others keep the entities of deleted players alive
+    m_world.clear<
+        WaitingForAssignmentComponent, LocalComponent, LocalAnimationComponent, RemoteComponent, WaitingFor3D, InterpolationComponent, RemoteAnimationComponent, CacheComponent, FaceGenComponent, PlayerComponent>();
 }
 
 void CharacterService::OnAssignCharacter(const AssignCharacterResponse& acMessage) noexcept
@@ -511,10 +514,18 @@ void CharacterService::OnCharacterSpawn(const CharacterSpawnRequest& acMessage) 
             if (cNpcId == 0)
             {
                 spdlog::error("Failed to retrieve NPC, it will not be spawned, possibly missing mod, base: {:X}:{:X}, form: {:X}:{:X}", acMessage.BaseId.BaseId, acMessage.BaseId.ModId, acMessage.FormId.BaseId, acMessage.FormId.ModId);
+                m_world.destroy(*entity);
                 return;
             }
 
             pNpc = Cast<TESNPC>(TESForm::GetById(cNpcId));
+            if (!pNpc)
+            {
+                spdlog::error("Form {:X} is not an NPC, it will not be spawned", cNpcId);
+                m_world.destroy(*entity);
+                return;
+            }
+
             pNpc->Deserialize(acMessage.AppearanceBuffer, acMessage.ChangeFlags);
         }
         else
@@ -700,7 +711,8 @@ void CharacterService::OnActionEvent(const ActionEvent& acActionEvent) const noe
 
 void CharacterService::OnFactionsChanges(const NotifyFactionsChanges& acEvent) const noexcept
 {
-    auto view = m_world.view<RemoteComponent, FormIdComponent, CacheComponent>();
+    // Actors spawned by the server never get a CacheComponent, so it can't be required here
+    auto view = m_world.view<RemoteComponent>();
 
     for (const auto& [id, factions] : acEvent.Changes)
     {
@@ -708,16 +720,22 @@ void CharacterService::OnFactionsChanges(const NotifyFactionsChanges& acEvent) c
 
         if (itor != std::end(view))
         {
-            auto& formIdComponent = view.get<FormIdComponent>(*itor);
+            if (auto* pCacheComponent = m_world.try_get<CacheComponent>(*itor))
+                pCacheComponent->FactionsContent = factions;
 
-            auto* const pActor = Cast<Actor>(TESForm::GetById(formIdComponent.Id));
+            // The spawn request's factions are applied once the 3D loads, anything applied before that would be overwritten
+            if (auto* pWaitingFor3D = m_world.try_get<WaitingFor3D>(*itor))
+            {
+                pWaitingFor3D->SpawnRequest.FactionsContent = factions;
+                continue;
+            }
+
+            const auto* pFormIdComponent = m_world.try_get<FormIdComponent>(*itor);
+            auto* const pActor = pFormIdComponent ? Cast<Actor>(TESForm::GetById(pFormIdComponent->Id)) : nullptr;
             if (!pActor)
                 continue;
 
-            auto& cacheComponent = view.get<CacheComponent>(*itor);
-            cacheComponent.FactionsContent = factions;
-
-            pActor->SetFactions(cacheComponent.FactionsContent);
+            pActor->SetFactions(factions);
         }
     }
 }
@@ -1081,6 +1099,8 @@ void CharacterService::OnNotifyNewPackage(const NotifyNewPackage& acMessage) con
     }
 
     TESPackage* pPackage = Cast<TESPackage>(pPackageForm);
+    if (!pActor || !pPackage)
+        return;
 
     pActor->SetPackage(pPackage);
 }
@@ -1328,6 +1348,10 @@ void CharacterService::RequestServerAssignment(const entt::entity aEntity) const
         return;
     }
 
+    // Actors that aren't placed anywhere have no cell
+    if (!pActor->parentCell)
+        return;
+
     if (!m_world.GetModSystem().GetServerModId(pActor->parentCell->formID, message.CellId))
     {
         spdlog::error("Server cell id not found for cell id {:X}", pActor->parentCell->formID);
@@ -1394,7 +1418,7 @@ void CharacterService::RequestServerAssignment(const entt::entity aEntity) const
 
         for (const auto& objective : PlayerCharacter::Get()->objectives)
         {
-            auto* pQuest = objective.instance->quest;
+            auto* pQuest = objective.instance ? objective.instance->quest : nullptr;
             if (!pQuest)
                 continue;
 
@@ -1562,6 +1586,9 @@ Actor* CharacterService::CreateCharacterForEntity(entt::entity aEntity) const no
             }
 
             pNpc = Cast<TESNPC>(TESForm::GetById(cNpcId));
+            if (!pNpc)
+                return nullptr;
+
             pNpc->Deserialize(acMessage.AppearanceBuffer, acMessage.ChangeFlags);
         }
         else

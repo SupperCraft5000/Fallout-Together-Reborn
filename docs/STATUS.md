@@ -112,6 +112,15 @@ Seit 2026-12-04 in `dev`, seit 2026-12-19 auch in `main` (v0.3.0). Alle Ziele ge
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-22: Vierte Durchsicht, Figuren, Magie und Server-Skripte (im Spiel ungetestet)
+Gelesen: im Client `CharacterService`, `MagicService`, Oberfläche, Eingabe und Discord, im Server `ScriptService` mit den Anbindungen für Spieler, Server und Komponenten. Nicht gelesen: die Anbindungen für World, ESLoader und GLM.
+- **Client, Fraktionen:** Änderungen kamen nur bei Figuren an, die der Client selbst angemeldet hatte. Bei vom Server erzeugten Figuren, also auch bei Mitspielern, wurden sie verworfen. Für noch ladende Figuren werden sie jetzt vorgemerkt.
+- **Client, nach der Trennung:** Animationen eigener Figuren sammelten sich ohne Verbindung unbegrenzt im Speicher. Reste gelöschter Mitspieler und wartende Magie-Effekte werden jetzt auch entfernt.
+- **Client, Abstürze:** Figur ohne Zelle, KI-Paket für eine nicht geladene Figur, falsche NPC-Vorlage, Ort ohne Namen oder mit sehr langem Namen (Discord-Status), ein Zeichen zu viel beim Einlesen von Tastatureingaben.
+- **Server, Skripte:** `Kick` aus einem Ereignis löschte den Spieler, während der Server noch mit ihm arbeitete. Er wird jetzt beim nächsten Durchlauf entfernt. `addEventHandler` innerhalb eines Ereignisses konnte abstürzen. Ein verschachteltes Ereignis hob ein `cancelEvent` auf.
+- **Server, Skripte:** `SetTime` geht auch ohne Zeitfaktor. Lange Chatnachrichten aus Skripten können den Server nicht mehr abstürzen lassen.
+- Gebaut, `TPTests` und Bot-Test grün. Die Skript-Wege liefen mit einem Lua-Testskript auf einem echten Server (Kick beim Beitritt, neue Handler im Ereignis, `SetTime`, 60000 Zeichen Chat), außer dem verschachtelten `cancelEvent`. Client-Teile brauchen einen Spieltest.
+
 ## Stand 2026-12-22: Dritte Durchsicht, Server und Client-Dienste (im Spiel ungetestet)
 Gelesen: `GameServer.cpp`, die Dienste des Servers außer `ScriptService` sowie im Client Inventar, Objekte, Quests, Spieler, Verbindung, Zellen, Kampf, Wetter, Gruppe, Kalender und Karte. Nicht gelesen: `CharacterService` und `MagicService` im Client, Oberfläche, Eingabe, Discord.
 - **Server, Trennung vor dem Laden:** Hatte ein Spieler noch keine Figur, entfernte der Server das Objekt mit der Nummer 0, meist die Figur des ersten Spielers.

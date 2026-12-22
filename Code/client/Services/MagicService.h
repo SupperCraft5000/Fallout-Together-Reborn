@@ -39,6 +39,10 @@ protected:
      */
     void OnUpdate(const UpdateEvent& acEvent) noexcept;
     /**
+     * @brief Drops the queued effects.
+     */
+    void OnDisconnected(const struct DisconnectedEvent& acEvent) noexcept;
+    /**
      * @brief Sends local spell cast to the server.
      */
     void OnSpellCastEvent(const SpellCastEvent& acSpellCastEvent) const noexcept;
@@ -91,6 +95,7 @@ private:
     bool m_revealOtherPlayers = false;
 
     entt::scoped_connection m_updateConnection;
+    entt::scoped_connection m_disconnectedConnection;
     entt::scoped_connection m_spellCastEventConnection;
     entt::scoped_connection m_notifySpellCastConnection;
     entt::scoped_connection m_interruptCastEventConnection;

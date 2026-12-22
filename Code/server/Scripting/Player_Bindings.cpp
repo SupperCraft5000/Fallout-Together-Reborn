@@ -33,8 +33,8 @@ void BindPlayer(sol::state_view aState)
     playerType["SetCellComponent"] = &Player::SetCellComponent;
     playerType["Send"] = &Player::Send;
     playerType["IsPartyLeader"] = [](Player& aSelf) {
-        return GameServer::Get()->GetWorld().GetPartyService().IsPlayerLeader(
-            PlayerManager::Get()->GetByConnectionId(aSelf.GetConnectionId()));
+        Player* pPlayer = PlayerManager::Get()->GetByConnectionId(aSelf.GetConnectionId());
+        return pPlayer && GameServer::Get()->GetWorld().GetPartyService().IsPlayerLeader(pPlayer);
     };
 }
 

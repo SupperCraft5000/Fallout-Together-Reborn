@@ -372,7 +372,7 @@ LRESULT CALLBACK InputService::WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPAR
 
     if (uMsg == WM_INPUT)
     {
-        RAWINPUT input;
+        RAWINPUT input{};
         UINT size = sizeof(RAWINPUT);
 
         GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, &input, &size, sizeof(RAWINPUTHEADER));
@@ -435,9 +435,10 @@ LRESULT CALLBACK InputService::WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPAR
         uint16_t virtualKey = static_cast<uint16_t>(wParam);
         if (!IsWindowUnicode(hwnd))
         {
-            wchar_t wch;
-            ::MultiByteToWideChar(s_currentACP, MB_PRECOMPOSED, reinterpret_cast<char*>(&virtualKey), 2, &wch, sizeof(wchar_t));
-            virtualKey = wch;
+            // A single byte character comes with a terminator, which is converted as well
+            wchar_t wch[2]{};
+            ::MultiByteToWideChar(s_currentACP, MB_PRECOMPOSED, reinterpret_cast<char*>(&virtualKey), 2, wch, 2);
+            virtualKey = wch[0];
         }
         ProcessKeyboard(virtualKey, scancode, KEYEVENT_CHAR, false, false);
     }

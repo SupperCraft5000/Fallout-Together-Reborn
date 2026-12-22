@@ -11,6 +11,8 @@ Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 - Server: Treffer änderten die Ausdauer statt der Gesundheit. Mehrere mögliche Abstürze, Rechteprüfung und Minuten bei `SetTime`.
 - Nach einem Serverneustart: falsche Behälter und stehende Spielzeit behoben.
 - Mehrere mögliche Abstürze im Spiel bei nicht mehr geladenen Figuren.
+- Fraktionswechsel von Mitspielern und vom Server erzeugten Figuren kommen an.
+- Server-Skripte: `Kick` und `addEventHandler` innerhalb eines Ereignisses lassen den Server nicht mehr abstürzen, `SetTime` geht ohne Zeitfaktor.
 - Steam-Tunnel: mögliches Stehenbleiben und Abbruch durch eine einzelne getrennte Verbindung.
 
 ## v0.3.1 (2026-12-19)

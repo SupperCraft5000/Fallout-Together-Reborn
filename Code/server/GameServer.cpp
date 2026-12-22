@@ -575,6 +575,15 @@ void GameServer::OnUpdate()
 
     dispatcher.trigger(UpdateEvent{cDeltaSeconds});
 
+    // Swapped out, the quit handlers of the kicked players can queue more
+    TiltedPhoques::Vector<ConnectionId_t> kicks;
+    kicks.swap(m_queuedKicks);
+    for (const auto connectionId : kicks)
+    {
+        if (m_pWorld->GetPlayerManager().GetByConnectionId(connectionId))
+            Kick(connectionId);
+    }
+
     if (m_requestStop)
         Close();
 }

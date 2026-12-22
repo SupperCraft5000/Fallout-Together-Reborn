@@ -44,6 +44,8 @@ struct GameServer final : Server
 
     void Initialize();
     void Kill();
+    // Kicks the player on the next update, for callers that run while the player is still in use
+    void QueueKick(ConnectionId_t aConnectionId) noexcept { m_queuedKicks.push_back(aConnectionId); }
 
     bool CheckMoPo();
     void BindMessageHandlers();
@@ -120,6 +122,7 @@ private:
     Console::ConsoleRegistry& m_commands;
 
     TiltedPhoques::Set<ConnectionId_t> m_adminSessions;
+    TiltedPhoques::Vector<ConnectionId_t> m_queuedKicks;
     TiltedPhoques::Map<ConnectionId_t, entt::entity> m_connectionToEntity;
 
     UniquePtr<World> m_pWorld;

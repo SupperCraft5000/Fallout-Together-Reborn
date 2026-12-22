@@ -60,13 +60,15 @@ void DiscordService::OnLocationChangeEvent() noexcept
         auto* pWorldspace = pPlayer->GetWorldSpace();
         bool updateTimestamp = false;
 
-        if (pLocation)
-            strncpy_s(m_ActivityState.details, pLocation->GetName(), sizeof(DiscordActivity::details));
+        // _TRUNCATE, otherwise a name that doesn't fit ends the process
+        const char* pLocationName = pLocation ? pLocation->GetName() : nullptr;
+        if (pLocationName)
+            strncpy_s(m_ActivityState.details, pLocationName, _TRUNCATE);
 
         if (pWorldspace)
         {
             if (pWorldspace->fullName.value.data)
-                strncpy_s(m_ActivityState.state, pWorldspace->fullName.value.AsAscii(), sizeof(DiscordActivity::state));
+                strncpy_s(m_ActivityState.state, pWorldspace->fullName.value.AsAscii(), _TRUNCATE);
 
             if (m_lastWorldspaceId != pWorldspace->formID)
             {
