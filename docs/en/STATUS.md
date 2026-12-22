@@ -117,7 +117,7 @@ Checked: the paths that only became active through the latest fixes, all of `Wor
 - **Maximum values (affects v0.3.0 and v0.3.1):** `ForceActorValue(PERMANENT)` measured against the current value, so a wounded actor gained its damage as extra maximum. Only active since maximum values are sent at all. Now the permanent value counts and the current one stays as it is.
 - **Current values:** the engine's `SetActorValue` sets the base value. Existing modifiers (damage included) counted twice because of that, now they are taken out. Unknown value ids from the network are dropped.
 - **Settlement sync:** the other side repeats an activation with its own player. Chairs, containers and terminals would have seated that player or opened a menu, so only activators and doors go over the network now. Removed objects also leave `m_sharedObjects` and `m_wires`, wires strung offline are no longer sent later.
-- **Factions:** an actor that is not loaded no longer stops the processing of the others.
+- **Factions:** an actor that is not loaded no longer stops the processing of the others. Empty entries are skipped when reading.
 - **Starter:** passwords with `"` or a trailing `\` broke the server's command line. A locked clipboard no longer raises an error. Receiving a save stops when more data arrives than announced.
 - **Steam tunnel:** its output keeps being drained, otherwise the tunnel could stall on a full buffer. A connection that is already gone no longer ends the whole tunnel.
 - Built, `TPTests` and bot test green. The client parts and the tunnel need a game test.

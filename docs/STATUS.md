@@ -117,7 +117,7 @@ Geprüft: die durch die letzten Fixes erst aktiven Wege, der ganze `WorkshopServ
 - **Höchstwerte (betrifft v0.3.0 und v0.3.1):** `ForceActorValue(PERMANENT)` rechnete gegen den aktuellen Wert, eine verletzte Figur bekam ihren Schaden als zusätzlichen Höchstwert. Aktiv erst, seit Höchstwerte überhaupt gesendet werden. Jetzt zählt der dauerhafte Wert, der aktuelle bleibt stehen.
 - **Aktuelle Werte:** `SetActorValue` setzt in der Engine den Grundwert. Vorhandene Modifikatoren (auch Schaden) zählten dadurch doppelt, jetzt werden sie herausgerechnet. Unbekannte Wert-IDs aus dem Netz werden verworfen.
 - **Bau-Sync:** Die Gegenseite wiederholt eine Betätigung mit der eigenen Figur. Stühle, Behälter und Terminals hätten sie hingesetzt oder ein Menü geöffnet, deshalb gehen nur noch Activator und Türen über das Netz. Entfernte Objekte verschwinden auch aus `m_sharedObjects` und `m_wires`, offline verlegte Kabel werden nicht mehr nachträglich gesendet.
-- **Fraktionen:** Eine nicht geladene Figur bricht die Verarbeitung der übrigen nicht mehr ab.
+- **Fraktionen:** Eine nicht geladene Figur bricht die Verarbeitung der übrigen nicht mehr ab. Leere Einträge werden beim Auslesen übersprungen.
 - **Starter:** Passwörter mit `"` oder `\` am Ende zerlegten die Befehlszeile des Servers. Eine gesperrte Zwischenablage meldet keinen Fehler mehr. Der Spielstand-Empfang bricht ab, wenn mehr kommt als angekündigt.
 - **Steam-Tunnel:** Die Ausgabe wird weiter geleert, sonst konnte der Tunnel bei vollem Puffer stehen bleiben. Eine schon getrennte Verbindung beendet nicht mehr den ganzen Tunnel.
 - Gebaut, `TPTests` und Bot-Test grün. Client-Teile und Tunnel brauchen einen Spieltest.

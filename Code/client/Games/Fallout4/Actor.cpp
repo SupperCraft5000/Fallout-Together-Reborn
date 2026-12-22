@@ -87,6 +87,9 @@ Factions Actor::GetFactions() const noexcept
 
         for (auto i = 0u; i < factions.length; ++i)
         {
+            if (!factions[i].faction)
+                continue;
+
             Faction faction;
 
             modSystem.GetServerModId(factions[i].faction->formID, faction.Id);
@@ -96,11 +99,14 @@ Factions Actor::GetFactions() const noexcept
         }
     }
 
-    auto* pFactionExtras = Cast<ExtraFactionChanges>(extraData->GetByType(ExtraDataType::Faction));
+    auto* pFactionExtras = extraData ? Cast<ExtraFactionChanges>(extraData->GetByType(ExtraDataType::Faction)) : nullptr;
     if (pFactionExtras)
     {
         for (auto i = 0u; i < pFactionExtras->entries.length; ++i)
         {
+            if (!pFactionExtras->entries[i].faction)
+                continue;
+
             Faction faction;
 
             modSystem.GetServerModId(pFactionExtras->entries[i].faction->formID, faction.Id);

@@ -487,6 +487,7 @@ void WorkshopService::OnDisconnected(const DisconnectedEvent&) noexcept
     m_powerChecks.clear();
     m_sharedObjects.clear();
     m_remoteActivations.clear();
+    m_lastWorkshopId = 0;
 }
 
 void WorkshopService::OnNotifyWorkshopChange(const NotifyWorkshopChange& acMessage) noexcept
