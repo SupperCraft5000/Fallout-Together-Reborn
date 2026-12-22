@@ -1,7 +1,7 @@
 # Änderungen
 
-## Unveröffentlicht
-Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
+## v0.3.2 (2026-12-22)
+Vorabversion, noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 
 ### Behoben
 - Verletzte Figuren bekamen bei den anderen einen zu hohen Höchstwert (seit v0.3.0), Modifikatoren zählten doppelt.
@@ -13,7 +13,7 @@ Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 - Mehrere mögliche Abstürze im Spiel bei nicht mehr geladenen Figuren.
 - Fraktionswechsel von Mitspielern und vom Server erzeugten Figuren kommen an.
 - Server-Skripte: `Kick` und `addEventHandler` innerhalb eines Ereignisses lassen den Server nicht mehr abstürzen, `SetTime` geht ohne Zeitfaktor.
-- Getragene Gegenstände werden bei Mitspielern nicht mehr fälschlich angelegt.
+- Gegenstände, die nur im Inventar liegen, werden bei Mitspielern nicht mehr fälschlich angelegt.
 - Nach einem Absturz werden keine fremden Dateien mit „crash“ im Pfad mehr gelöscht.
 - Mehrere mögliche Abstürze bei Animationen, Schlössern, Ladebildschirm und Untertiteln.
 - Server-Skripte: `glm.dot`, `glm.normalize`, `glm.inverse` und `glm.transpose` gehen mit allen angebundenen Typen.

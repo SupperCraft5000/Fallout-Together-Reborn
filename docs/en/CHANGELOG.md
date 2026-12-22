@@ -1,7 +1,7 @@
 # Changes
 
-## Unreleased
-Not tested in the game yet, see [STATUS.md](STATUS.md).
+## v0.3.2 (2026-12-22)
+Pre-release, not tested in the game yet, see [STATUS.md](STATUS.md).
 
 ### Fixed
 - Wounded actors got too high a maximum for the other players (since v0.3.0), modifiers counted twice.
