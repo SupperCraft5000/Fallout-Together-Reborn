@@ -112,6 +112,17 @@ In `dev` since 2026-12-04, also in `main` since 2026-12-19 (v0.3.0). All targets
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-22: fifth review, game hooks and startup (untested in the game)
+Read: `Code/client/Games` (actors, inventory, animation, saving, menus, scripts), `Systems`, `ModCompat`, startup, crash handling and renderer, on the server the bindings for World, ESLoader, GLM and the services.
+- **Inventory:** whether an item is worn was read wrongly: any flag of the stack counted (e.g. "temporary"), plus two undefined bytes. Other players could put on items that were only being carried. Now only the three slot bits count (layout from CommonLibF4). The inventory is read under the game's read lock.
+- **Crash handling:** before writing a new crash dump, every file in the program folder with "crash" in its path was deleted, other people's files included. If the folder itself had that name, this meant every file in it. Now only `crash_UTC_*.dmp`. A failure to create the dump is noticed, paths with special characters work.
+- **Crashes:** first person animations missing or smaller than expected, an action without an actor, a lock without data, moving without a target cell (loading screen), an object without a base form, an effect without a target, a subtitle without text.
+- **Voice lines:** the hook returned `bool` instead of `float`. When adding items, the engine was missing one parameter (the reason).
+- **Behavior mods:** signatures with more than two variables were split wrongly and never matched.
+- **Server scripts:** `glm.dot` and `glm.normalize` only worked with `vec4`, `glm.inverse` and `glm.transpose` not at all.
+- **Open:** the topic id of a subtitle is never sent, so the other player's game only gets the text. Only a game test will show whether that matters.
+- Built, `TPTests` and bot test green, the GLM functions ran in a Lua test script on a real server. The client parts need a game test.
+
 ## Status 2026-12-22: fourth review, characters, magic and server scripts (untested in the game)
 Read: on the client `CharacterService`, `MagicService`, overlay, input and Discord, on the server `ScriptService` with the bindings for players, server and components. Not read: the bindings for World, ESLoader and GLM.
 - **Client, factions:** changes only reached actors the client had registered itself. For actors spawned by the server, other players included, they were dropped. For actors still loading they are now kept until loading is done.

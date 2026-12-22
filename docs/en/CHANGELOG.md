@@ -13,6 +13,10 @@ Not tested in the game yet, see [STATUS.md](STATUS.md).
 - Several possible crashes in the game with actors that are no longer loaded.
 - Faction changes of other players and of actors spawned by the server arrive.
 - Server scripts: `Kick` and `addEventHandler` inside an event no longer crash the server, `SetTime` works without a time scale.
+- Carried items are no longer put on by mistake for other players.
+- A crash no longer deletes other files with "crash" in their path.
+- Several possible crashes with animations, locks, the loading screen and subtitles.
+- Server scripts: `glm.dot`, `glm.normalize`, `glm.inverse` and `glm.transpose` work with all bound types.
 - Steam tunnel: possible stall, and one lost connection ending the whole tunnel.
 
 ## v0.3.1 (2026-12-19)

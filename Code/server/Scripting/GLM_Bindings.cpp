@@ -159,19 +159,19 @@ void BindCoreMath(sol::state_view aState)
     glm["clamp"] = static_cast<float (*)(float, float, float)>(glm::clamp);
 
     // Bind vector functions
-    glm["dot"] = static_cast<float (*)(const vec2&, const vec2&)>(glm::dot);
-    glm["dot"] = static_cast<float (*)(const vec3&, const vec3&)>(glm::dot);
-    glm["dot"] = static_cast<float (*)(const vec4&, const vec4&)>(glm::dot);
+    glm["dot"] = sol::overload(static_cast<float (*)(const vec2&, const vec2&)>(glm::dot),
+                               static_cast<float (*)(const vec3&, const vec3&)>(glm::dot),
+                               static_cast<float (*)(const vec4&, const vec4&)>(glm::dot));
     glm["cross"] = static_cast<vec3 (*)(const vec3&, const vec3&)>(glm::cross);
-    glm["normalize"] = static_cast<vec2 (*)(const vec2&)>(glm::normalize);
-    glm["normalize"] = static_cast<vec3 (*)(const vec3&)>(glm::normalize);
-    glm["normalize"] = static_cast<vec4 (*)(const vec4&)>(glm::normalize);
+    glm["normalize"] = sol::overload(static_cast<vec2 (*)(const vec2&)>(glm::normalize),
+                                     static_cast<vec3 (*)(const vec3&)>(glm::normalize),
+                                     static_cast<vec4 (*)(const vec4&)>(glm::normalize));
 
     // Bind matrix functions
-    glm["transpose"] = static_cast<mat3 (*)(const mat3&)>(glm::transpose);
-    glm["transpose"] = static_cast<mat4 (*)(const mat4&)>(glm::transpose);
-    glm["inverse"] = static_cast<mat3 (*)(const mat3&)>(glm::inverse);
-    glm["inverse"] = static_cast<mat4 (*)(const mat4&)>(glm::inverse);
+    glm["transpose"] = sol::overload(static_cast<mat3 (*)(const mat3&)>(glm::transpose),
+                               static_cast<mat4 (*)(const mat4&)>(glm::transpose));
+    glm["inverse"] = sol::overload(static_cast<mat3 (*)(const mat3&)>(glm::inverse),
+                               static_cast<mat4 (*)(const mat4&)>(glm::inverse));
 }
 } // namespace
 

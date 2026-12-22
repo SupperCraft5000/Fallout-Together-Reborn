@@ -7,25 +7,26 @@ struct BGSInventoryItem
 {
     struct Stack : BSIntrusiveRefCounted
     {
-        // Seems that most of these flags aren't used.
-        // INV_SLOT_INDEX_1 seems to mean not equipped.
-        enum class Flag : int32_t
+        // Bit flags, same as CommonLibF4. The field is only 16 bits wide, the two bytes behind it are padding.
+        enum Flag : uint16_t
         {
-            INV_SLOT_INDEX_1 = 0x0,
-            INV_SLOT_INDEX_2 = 0x1,
-            INV_SLOT_INDEX_3 = 0x2,
-            INV_EQUIP_STATE_LOCKED = 0x3,
-            INV_SHOULD_EQUIP = 0x4,
-            INV_TEMPORARY = 0x5,
-            INV_SLOT_MASK = 0x7,
+            INV_SLOT_INDEX_1 = 1 << 0,
+            INV_SLOT_INDEX_2 = 1 << 1,
+            INV_SLOT_INDEX_3 = 1 << 2,
+            INV_EQUIP_STATE_LOCKED = 1 << 3,
+            INV_SHOULD_EQUIP = 1 << 4,
+            INV_TEMPORARY = 1 << 5,
+            INV_SLOT_MASK = INV_SLOT_INDEX_1 | INV_SLOT_INDEX_2 | INV_SLOT_INDEX_3,
         };
+
+        bool IsEquipped() const noexcept { return (usFlags & INV_SLOT_MASK) != 0; }
 
         virtual ~Stack();
 
         Stack* spNextStack;
         ExtraDataList* spExtra;
         uint32_t uiCount;
-        Flag usFlags;
+        uint16_t usFlags;
 
         // TODO(cosideci): impl range based loop
 #if 0
@@ -54,5 +55,8 @@ struct BGSInventoryItem
     TESBoundObject* pObject;
     Stack* spStackData;
 };
+
+static_assert(offsetof(BGSInventoryItem::Stack, usFlags) == 0x24);
+static_assert(sizeof(BGSInventoryItem::Stack) == 0x28);
 
 static_assert(sizeof(BGSInventoryItem) == 0x10);

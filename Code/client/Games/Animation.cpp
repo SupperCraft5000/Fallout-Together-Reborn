@@ -23,6 +23,10 @@ extern std::atomic<int64_t> g_logPlayerActionsUntil;
 
 uint8_t TP_MAKE_THISCALL(HookPerformAction, ActorMediator, TESActionData* apAction)
 {
+    // Nothing to sync without an actor or an action
+    if (!static_cast<Actor*>(apAction->actor) || !apAction->action)
+        return TiltedPhoques::ThisCall(RealPerformAction, apThis, apAction);
+
     auto pActor = apAction->actor;
     const auto pExtension = pActor->GetExtension();
 

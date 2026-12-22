@@ -10,7 +10,7 @@ Vector<TESObjectREFR*> TESObjectCELL::GetRefsByFormTypes(const Vector<FormType>&
 
     for (TESObjectREFR* pObject : objects)
     {
-        if (!pObject)
+        if (!pObject || !pObject->baseForm)
             continue;
 
         for (FormType formType : aFormTypes)

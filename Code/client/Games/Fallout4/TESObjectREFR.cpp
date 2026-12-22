@@ -24,11 +24,11 @@ static TRemoveInventoryItem* RealRemoveInventoryItem = nullptr;
 
 Inventory TESObjectREFR::GetInventory() const noexcept
 {
-    // TODO: inventory list has RWLock, should probably use?
-
     Inventory inventory{};
     if (!pInventoryList)
         return inventory;
+
+    BSReadLockGuard _(pInventoryList->RWLock);
 
     auto& modSystem = World::Get().GetModSystem();
 
@@ -48,7 +48,7 @@ Inventory TESObjectREFR::GetInventory() const noexcept
 
             // If an item with multiple copies is equipped, they will be in the same stack.
             // The stacks only make distinctions between modified items.
-            if (pStack->usFlags != BGSInventoryItem::Stack::Flag::INV_SLOT_INDEX_1)
+            if (pStack->IsEquipped())
                 entry.ExtraWorn = true;
 
             for (const uint32_t modId : GetStackMods(pStack))

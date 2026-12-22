@@ -50,11 +50,11 @@ LONG WINAPI VectoredExceptionHandler(PEXCEPTION_POINTERS pExceptionInfo)
 #endif
         if (bMiniDump)
         {
-            HANDLE hDumpFile = NULL;
+            HANDLE hDumpFile = INVALID_HANDLE_VALUE;
             try
             {
                 MINIDUMP_EXCEPTION_INFORMATION M;
-                char dumpPath[MAX_PATH];
+                wchar_t dumpPath[MAX_PATH]{};
 
                 M.ThreadId = GetCurrentThreadId();
                 M.ExceptionPointers = pExceptionInfo;
@@ -64,7 +64,7 @@ LONG WINAPI VectoredExceptionHandler(PEXCEPTION_POINTERS pExceptionInfo)
                 oss << "crash_" << SerializeTimePoint(std::chrono::system_clock::now(), "UTC_%Y-%m-%d_%H-%M-%S")
                     << ".dmp";
 
-                GetModuleFileNameA(NULL, dumpPath, sizeof(dumpPath));
+                GetModuleFileNameW(NULL, dumpPath, MAX_PATH);
                 std::filesystem::path modulePath(dumpPath);
                 auto subPath = modulePath.parent_path();
 
@@ -72,7 +72,7 @@ LONG WINAPI VectoredExceptionHandler(PEXCEPTION_POINTERS pExceptionInfo)
 
                 subPath /= oss.str();
 
-                hDumpFile = CreateFileA(subPath.string().c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
+                hDumpFile = CreateFileW(subPath.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS,
                                         FILE_ATTRIBUTE_NORMAL, NULL);
 
                 // baseline settings from https://stackoverflow.com/a/63123214/5273909
@@ -94,7 +94,7 @@ LONG WINAPI VectoredExceptionHandler(PEXCEPTION_POINTERS pExceptionInfo)
             {
             }
 
-            if (!hDumpFile)
+            if (hDumpFile == INVALID_HANDLE_VALUE)
                 spdlog::critical(__FUNCTION__ ": coredump may have failed.");
             else
             {
@@ -147,11 +147,12 @@ CrashHandler::~CrashHandler()
 
 void CrashHandler::RemovePreviousDump(std::filesystem::path path)
 {
-    for (auto& entry : std::filesystem::directory_iterator(path))
+    // Only our own dumps (crash_UTC_*.dmp). This runs in the game folder, where mods keep files with "crash" in their
+    // name, and the folder itself may be called that.
+    std::error_code ec;
+    for (const auto& entry : std::filesystem::directory_iterator(path, ec))
     {
-        if (entry.path().string().find("crash") != std::string::npos)
-        {
-            DeleteFileA(entry.path().string().c_str());
-        }
+        if (entry.path().filename().native().starts_with(L"crash_UTC_") && entry.path().extension() == L".dmp")
+            DeleteFileW(entry.path().c_str());
     }
 }

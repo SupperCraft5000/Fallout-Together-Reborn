@@ -405,12 +405,12 @@ void TP_MAKE_THISCALL(HookApplyActorEffect, ActiveEffect, Actor* apTarget, float
 {
     const auto* pValueModEffect = Cast<ValueModifierEffect>(apThis);
 
-    if (pValueModEffect)
+    if (pValueModEffect && apTarget)
     {
         ActorValueInfo* pHealthActorValueInfo = apTarget->GetActorValueInfo(ActorValueInfo::kHealth);
         if (pValueModEffect->actorValueInfo == pHealthActorValueInfo && aEffectValue > 0.0f)
         {
-            if (apTarget && apTarget->GetExtension())
+            if (apTarget->GetExtension())
             {
                 const auto pExTarget = apTarget->GetExtension();
                 if (pExTarget->IsLocal())
@@ -442,7 +442,7 @@ void TP_MAKE_THISCALL(HookRunDetection, void, ActorKnowledge* apTarget)
         {
             if (pOwnerActor->GetExtension()->IsRemotePlayer() && pTargetActor->GetExtension()->IsLocalPlayer())
             {
-                spdlog::info("Cancelling detection from remote player to local player");
+                spdlog::debug("Cancelling detection from remote player to local player");
                 return;
             }
         }
@@ -454,9 +454,9 @@ void TP_MAKE_THISCALL(HookRunDetection, void, ActorKnowledge* apTarget)
 TP_THIS_FUNCTION(TSpeakSoundFunction, float, Actor, const char* apName, uint32_t* aSoundHand, void* apArchTypeAnimation, int32_t aiStringLength, bool abSetEmotion, void* apOutputModel, bool abQueue, bool abLip, bool abPCapcall);
 static TSpeakSoundFunction* RealSpeakSoundFunction = nullptr;
 
-bool TP_MAKE_THISCALL(HookSpeakSoundFunction, Actor, const char* apName, uint32_t* aSoundHand, void* apArchTypeAnimation, int32_t aiStringLength, bool abSetEmotion, void* apOutputModel, bool abQueue, bool abLip, bool abPCapcall)
+float TP_MAKE_THISCALL(HookSpeakSoundFunction, Actor, const char* apName, uint32_t* aSoundHand, void* apArchTypeAnimation, int32_t aiStringLength, bool abSetEmotion, void* apOutputModel, bool abQueue, bool abLip, bool abPCapcall)
 {
-    if (apThis->GetExtension()->IsLocal())
+    if (apName && apThis->GetExtension()->IsLocal())
         World::Get().GetRunner().Trigger(DialogueEvent(apThis->formID, apName));
 
     return TiltedPhoques::ThisCall(RealSpeakSoundFunction, apThis, apName, aSoundHand, apArchTypeAnimation, aiStringLength, abSetEmotion, apOutputModel, abQueue, abLip, abPCapcall);

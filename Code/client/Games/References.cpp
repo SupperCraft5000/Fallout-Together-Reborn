@@ -267,8 +267,18 @@ void TESObjectREFR::SaveAnimationVariables(AnimationVariables& aVariables) const
 #if TP_FALLOUT4
             // TODO: maybe send a var with the variables indicating first or third person?
             hkbVariableValueSet* pFirstPersonVariables = nullptr;
-            if (pActor->formID == 0x14)
-                pFirstPersonVariables = pManager->animationGraphs.Get(1)->behaviorGraph->animationVariables;
+            if (pActor->formID == 0x14 && pManager->animationGraphs.size > 1)
+            {
+                const auto* pFirstPersonGraph = pManager->animationGraphs.Get(1);
+                if (pFirstPersonGraph && pFirstPersonGraph->behaviorGraph)
+                    pFirstPersonVariables = pFirstPersonGraph->behaviorGraph->animationVariables;
+            }
+
+            // The first person graph can be missing or smaller than expected, e.g. with behavior mods
+            const auto cHasFirstPersonVariable = [pFirstPersonVariables](const std::optional<uint32_t>& acIndex)
+            {
+                return acIndex && pFirstPersonVariables && pFirstPersonVariables->size > *acIndex;
+            };
 #endif
 
             for (size_t i = 0; i < pDescriptor->BooleanLookUpTable.size(); ++i)
@@ -279,7 +289,7 @@ void TESObjectREFR::SaveAnimationVariables(AnimationVariables& aVariables) const
                 if (pActor->formID == 0x14)
                 {
                     auto firstPersonIdx = AnimationGraphDescriptor_Master_Behavior::TranslateThirdToFirstPerson(idx);
-                    if (!firstPersonIdx)
+                    if (!cHasFirstPersonVariable(firstPersonIdx))
                         continue;
 
                     if (pFirstPersonVariables->data[*firstPersonIdx] != 0)
@@ -301,7 +311,7 @@ void TESObjectREFR::SaveAnimationVariables(AnimationVariables& aVariables) const
                 if (pActor->formID == 0x14)
                 {
                     auto firstPersonIdx = AnimationGraphDescriptor_Master_Behavior::TranslateThirdToFirstPerson(idx);
-                    if (!firstPersonIdx)
+                    if (!cHasFirstPersonVariable(firstPersonIdx))
                     {
                         aVariables.Floats[i] = 0.f;
                         continue;
@@ -325,7 +335,7 @@ void TESObjectREFR::SaveAnimationVariables(AnimationVariables& aVariables) const
                 if (pActor->formID == 0x14)
                 {
                     auto firstPersonIdx = AnimationGraphDescriptor_Master_Behavior::TranslateThirdToFirstPerson(idx);
-                    if (!firstPersonIdx)
+                    if (!cHasFirstPersonVariable(firstPersonIdx))
                     {
                         aVariables.Integers[i] = 0.f;
                         continue;
@@ -496,6 +506,13 @@ void TESObjectREFR::Enable() const noexcept
 // Skyrim: MoveTo() can fail, causing the object to be deleted
 void TESObjectREFR::MoveTo(TESObjectCELL* apCell, const NiPoint3& acPosition) const noexcept
 {
+    // The player has no parent cell while loading
+    if (!apCell)
+    {
+        spdlog::warn("Cannot move {:X}, there is no target cell", formID);
+        return;
+    }
+
     ScopedReferencesOverride recursionGuard;
 
     TP_THIS_FUNCTION(TInternalMoveTo, bool, const TESObjectREFR, uint32_t*&, TESObjectCELL*, TESWorldSpace*, const NiPoint3&, const NiPoint3&);
@@ -569,8 +586,9 @@ void Actor::ForcePosition(const NiPoint3& acPosition) noexcept
 void Actor::QueueUpdate() noexcept
 {
     auto* pSetting = INISettingCollection::Get()->GetSetting("bUseFaceGenPreprocessedHeads:General");
-    const auto originalValue = pSetting->data;
-    pSetting->data = 0;
+    const auto originalValue = pSetting ? pSetting->data : 0;
+    if (pSetting)
+        pSetting->data = 0;
 
 #ifdef TP_SKYRIM
     TP_THIS_FUNCTION(TQueueUpdate, void, Actor, bool);
@@ -587,7 +605,8 @@ void Actor::QueueUpdate() noexcept
     TiltedPhoques::ThisCall(QueueUpdate, this, true, 0, true, 0);
 #endif
 
-    pSetting->data = originalValue;
+    if (pSetting)
+        pSetting->data = originalValue;
 }
 
 // TODO: ft
@@ -1073,10 +1092,8 @@ char TP_MAKE_THISCALL(HookActorProcess, Actor, float a2)
 
 void TP_MAKE_THISCALL(HookLockChange, TESObjectREFR)
 {
-    const auto* pLock = apThis->GetLock();
-    uint8_t lockLevel = pLock->lockLevel;
-
-    World::Get().GetRunner().Trigger(LockChangeEvent(apThis->formID, pLock->flags, lockLevel));
+    if (const auto* pLock = apThis->GetLock())
+        World::Get().GetRunner().Trigger(LockChangeEvent(apThis->formID, pLock->flags, pLock->lockLevel));
 
     TiltedPhoques::ThisCall(RealLockChange, apThis);
 }
@@ -1287,7 +1304,9 @@ TiltedPhoques::Initializer s_referencesHooks(
         TP_HOOK(&RealLockChange, HookLockChange);
         TP_HOOK(&RealCheckForNewPackage, HookCheckForNewPackage);
         TP_HOOK(&RealInitFromPackage, HookInitFromPackage);
+#if TP_SKYRIM64
         TP_HOOK(&RealSetCurrentPickREFR, HookSetCurrentPickREFR);
+#endif
         TP_HOOK(&RealSetWeather, HookSetWeather);
         TP_HOOK(&RealForceWeather, HookForceWeather);
         TP_HOOK(&RealUpdateWeather, HookUpdateWeather);

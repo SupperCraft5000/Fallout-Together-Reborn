@@ -112,6 +112,17 @@ Seit 2026-12-04 in `dev`, seit 2026-12-19 auch in `main` (v0.3.0). Alle Ziele ge
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-22: Fünfte Durchsicht, Spiel-Hooks und Start (im Spiel ungetestet)
+Gelesen: `Code/client/Games` (Figuren, Inventar, Animation, Speichern, Menüs, Skripte), `Systems`, `ModCompat`, Start, Absturzbehandlung und Renderer, im Server die Anbindungen für World, ESLoader, GLM und die Dienste.
+- **Inventar:** Ob ein Gegenstand angelegt ist, wurde falsch gelesen: Jedes Merkmal des Stapels zählte (z. B. „temporär“), dazu zwei undefinierte Bytes. Mitspieler konnten dadurch Gegenstände anlegen, die nur im Inventar lagen. Jetzt zählen nur die drei Slot-Bits (Aufbau nach CommonLibF4). Das Inventar wird unter der Lesesperre des Spiels gelesen.
+- **Absturzbehandlung:** Vor einem neuen Absturzabbild wurden alle Dateien im Programmordner gelöscht, deren Pfad „crash“ enthielt, auch fremde. Hieß der Ordner selbst so, betraf das alle Dateien darin. Jetzt nur noch `crash_UTC_*.dmp`. Ein Fehlschlag beim Anlegen wird erkannt, Pfade mit Sonderzeichen gehen.
+- **Abstürze:** Ich-Animationen fehlen oder sind kleiner als erwartet, Aktion ohne Figur, Schloss ohne Daten, Bewegen ohne Zielzelle (Ladebildschirm), Objekt ohne Grundform, Effekt ohne Ziel, Untertitel ohne Text.
+- **Sprachausgabe:** Der Hook gab `bool` statt `float` zurück. Beim Hinzufügen von Gegenständen fehlte der Engine ein Parameter (Grund).
+- **Verhaltens-Mods:** Signaturen mit mehr als zwei Variablen wurden falsch zerlegt und nie erkannt.
+- **Server-Skripte:** `glm.dot` und `glm.normalize` gingen nur mit `vec4`, `glm.inverse` und `glm.transpose` gar nicht.
+- **Offen:** Die Themen-ID eines Untertitels wird nie mitgesendet, das Spiel bekommt beim Mitspieler nur den Text. Ob das stört, zeigt erst ein Spieltest.
+- Gebaut, `TPTests` und Bot-Test grün, die GLM-Funktionen liefen in einem Lua-Testskript auf einem echten Server. Client-Teile brauchen einen Spieltest.
+
 ## Stand 2026-12-22: Vierte Durchsicht, Figuren, Magie und Server-Skripte (im Spiel ungetestet)
 Gelesen: im Client `CharacterService`, `MagicService`, Oberfläche, Eingabe und Discord, im Server `ScriptService` mit den Anbindungen für Spieler, Server und Komponenten. Nicht gelesen: die Anbindungen für World, ESLoader und GLM.
 - **Client, Fraktionen:** Änderungen kamen nur bei Figuren an, die der Client selbst angemeldet hatte. Bei vom Server erzeugten Figuren, also auch bei Mitspielern, wurden sie verworfen. Für noch ladende Figuren werden sie jetzt vorgemerkt.

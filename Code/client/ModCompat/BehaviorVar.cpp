@@ -115,7 +115,14 @@ void ProcessVariableSet(
             // Check case-independent
             if (lowerCaseMap.empty())
                 LowerCaseKeys(acReverseMap, lowerCaseMap);
-            found = lowerCaseMap.find(foundForm);
+
+            // Iterators of this map must not be compared with those of acReverseMap
+            if (const auto lowerCaseItor = lowerCaseMap.find(foundForm); lowerCaseItor != lowerCaseMap.end())
+            {
+                aVariableSet.insert(lowerCaseItor->second);
+                spdlog::warn(__FUNCTION__ ": misspelled variable {} found when ignoring case", item);
+                continue;
+            }
         }
 
         if (found == acReverseMap.end())
@@ -204,7 +211,7 @@ const TiltedPhoques::Vector<TiltedPhoques::String> BehaviorVar::TokenizeBehavior
         }
 
         commaPos = acSignature.find(',', offset);
-        retVal.push_back(acSignature.substr(offset, commaPos));
+        retVal.push_back(acSignature.substr(offset, commaPos == TiltedPhoques::String::npos ? commaPos : commaPos - offset));
         offset = commaPos + 1;
 
     } while (commaPos != std::string::npos);

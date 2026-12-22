@@ -101,7 +101,7 @@ struct TESObjectREFR : TESForm
     virtual void sub_77();
     virtual void sub_78();
     virtual void sub_79();
-    virtual void AddObjectToContainer(TESBoundObject* apObj, ExtraDataList* aspExtra, int32_t aicount, TESObjectREFR* apOldContainer);
+    virtual void AddObjectToContainer(TESBoundObject* apObj, ExtraDataList* aspExtra, int32_t aicount, TESObjectREFR* apOldContainer, ITEM_REMOVE_REASON aeReason = IRR_NONE);
     virtual void sub_7B();
     virtual void sub_7C();
     virtual void sub_7D();

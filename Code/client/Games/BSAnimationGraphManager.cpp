@@ -14,7 +14,7 @@ SortedMap<uint32_t, String> BSAnimationGraphManager::DumpAnimationVariables(bool
     if (animationGraphIndex < animationGraphs.size)
     {
         const auto pGraph = animationGraphs.Get(animationGraphIndex);
-        if (pGraph)
+        if (pGraph && pGraph->hkxDB && pGraph->behaviorGraph)
         {
             const auto pDb = pGraph->hkxDB;
             const auto pBuckets = pDb->animationVariables.buckets;
@@ -62,11 +62,12 @@ uint64_t BSAnimationGraphManager::GetDescriptorKey(int aForceIndex)
     variableNames.reserve(8192);
     std::map<uint32_t, const char*> variables;
 
-    if (animationGraphIndex < animationGraphs.size)
+    const uint32_t cGraphIndex = aForceIndex == -1 ? animationGraphIndex : static_cast<uint32_t>(aForceIndex);
+    if (cGraphIndex < animationGraphs.size)
     {
-        const auto pGraph = aForceIndex == -1 ? animationGraphs.Get(animationGraphIndex) : animationGraphs.Get(aForceIndex);
+        const auto pGraph = animationGraphs.Get(cGraphIndex);
 
-        if (pGraph)
+        if (pGraph && pGraph->hkxDB && pGraph->behaviorGraph)
         {
             const auto pDb = pGraph->hkxDB;
             const auto pBuckets = pDb->animationVariables.buckets;
