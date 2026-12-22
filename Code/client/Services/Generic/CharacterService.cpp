@@ -326,7 +326,8 @@ void CharacterService::OnDisconnected(const DisconnectedEvent& acDisconnectedEve
             pActor->GetExtension()->SetRemote(false);
     }
 
-    m_world.clear<WaitingForAssignmentComponent, LocalComponent, RemoteComponent>();
+    // WaitingFor3D would still apply the server's inventory and factions once the actor loads
+    m_world.clear<WaitingForAssignmentComponent, LocalComponent, RemoteComponent, WaitingFor3D, InterpolationComponent, RemoteAnimationComponent, CacheComponent>();
 }
 
 void CharacterService::OnAssignCharacter(const AssignCharacterResponse& acMessage) noexcept

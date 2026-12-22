@@ -51,6 +51,8 @@ void CalendarService::OnDisconnected(const DisconnectedEvent&) noexcept
 {
     // signal a time transition
     m_fadeTimer = 0.f;
+    // Ticks count from the start of a server, on a newer one the clock would stand still until it catches up
+    m_lastTick = 0;
     ToggleGameClock(true);
 }
 

@@ -358,8 +358,14 @@ void InventoryService::OnNotifyEquipmentChanges(const NotifyEquipmentChanges& ac
         }
 #elif TP_FALLOUT4
         // TODO(cosideci): same armor trick required for fallout 4?
+        if (!pObject)
+        {
+            spdlog::warn("Cannot equip {:X}, it is not an item", itemId);
+            return;
+        }
+
         // A modded item needs the same mods here, the engine only attaches them to a single carried item
-        if (pObject && !acMessage.Mods.empty())
+        if (!acMessage.Mods.empty())
         {
             if (!pActor->GetItemCountInInventory(pObject))
             {
@@ -415,6 +421,9 @@ void InventoryService::RunWeaponStateUpdates() noexcept
     {
         const auto& formIdComponent = view.get<FormIdComponent>(entity);
         Actor* const pActor = Cast<Actor>(TESForm::GetById(formIdComponent.Id));
+        if (!pActor)
+            continue;
+
         auto& localComponent = view.get<LocalComponent>(entity);
 
         bool isWeaponDrawn = pActor->actorState.IsWeaponDrawn();

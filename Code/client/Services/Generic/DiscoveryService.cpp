@@ -94,6 +94,9 @@ void DiscoveryService::VisitExteriorCell(bool aForceTrigger) noexcept
 #else
         TESObjectCELL* pCell = pPlayer->parentCell;
 #endif
+        // Not attached yet, the next update tries again
+        if (!pCell)
+            return;
 
         if (!m_world.GetModSystem().GetServerModId(pCell->formID, cellChangeEvent.CellId))
         {
@@ -178,6 +181,8 @@ void DiscoveryService::DetectGridCellChange(TESWorldSpace* aWorldSpace, bool aNe
 #else
     TESObjectCELL* pCell = PlayerCharacter::Get()->parentCell;
 #endif
+    if (!pCell)
+        return;
 
     if (!m_world.GetModSystem().GetServerModId(pCell->formID, changeEvent.PlayerCell))
     {

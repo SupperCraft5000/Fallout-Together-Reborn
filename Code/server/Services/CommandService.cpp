@@ -20,23 +20,18 @@ void CommandService::OnSetTimeCommand(const PacketEvent<SetTimeCommandRequest>& 
 {
     NotifySetTimeResult response{};
 
-    const auto cPlayerId = static_cast<uint32_t>(acMessage.Packet.PlayerId);
-
-    // Only set time if player is an admin
-    for (const auto session : GameServer::Get()->GetAdminSessions())
+    // Only set time if the sender is an admin, the id in the packet can be anything
+    if (GameServer::Get()->GetAdminSessions().contains(acMessage.pPlayer->GetConnectionId()))
     {
-        if (PlayerManager::Get()->GetByConnectionId(session)->GetId() == cPlayerId)
-        {
-            const auto cHours = static_cast<int>(acMessage.Packet.Hours);
-            const auto cMinutes = static_cast<int>(acMessage.Packet.Minutes);
+        const auto cHours = static_cast<int>(acMessage.Packet.Hours);
+        const auto cMinutes = static_cast<int>(acMessage.Packet.Minutes);
 
-            m_world.GetCalendarService().SetTime(cHours, cMinutes, m_world.GetCalendarService().GetTimeScale());
+        m_world.GetCalendarService().SetTime(cHours, cMinutes, m_world.GetCalendarService().GetTimeScale());
 
-            response.Result = NotifySetTimeResult::SetTimeResult::kSuccess;
-            acMessage.pPlayer->Send(response);
+        response.Result = NotifySetTimeResult::SetTimeResult::kSuccess;
+        acMessage.pPlayer->Send(response);
 
-            return;
-        }
+        return;
     }
 
     response.Result = NotifySetTimeResult::SetTimeResult::kNoPermission;

@@ -7,6 +7,10 @@ Not tested in the game yet, see [STATUS.md](STATUS.md).
 - Wounded actors got too high a maximum for the other players (since v0.3.0), modifiers counted twice.
 - Settlement sync: using a built chair, container or terminal no longer acts on the other player's character.
 - Starter: passwords with quotes or a trailing backslash, locked clipboard.
+- Server: someone leaving before loading no longer makes another player's character disappear.
+- Server: hits changed endurance instead of health. Several possible crashes, permission check and minutes of `SetTime`.
+- After a server restart: wrong containers and a frozen game clock fixed.
+- Several possible crashes in the game with actors that are no longer loaded.
 - Steam tunnel: possible stall, and one lost connection ending the whole tunnel.
 
 ## v0.3.1 (2026-12-19)

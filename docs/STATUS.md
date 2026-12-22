@@ -112,6 +112,19 @@ Seit 2026-12-04 in `dev`, seit 2026-12-19 auch in `main` (v0.3.0). Alle Ziele ge
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-22: Dritte Durchsicht, Server und Client-Dienste (im Spiel ungetestet)
+Gelesen: `GameServer.cpp`, die Dienste des Servers außer `ScriptService` sowie im Client Inventar, Objekte, Quests, Spieler, Verbindung, Zellen, Kampf, Wetter, Gruppe, Kalender und Karte. Nicht gelesen: `CharacterService` und `MagicService` im Client, Oberfläche, Eingabe, Discord.
+- **Server, Trennung vor dem Laden:** Hatte ein Spieler noch keine Figur, entfernte der Server das Objekt mit der Nummer 0, meist die Figur des ersten Spielers.
+- **Server, Treffer:** Schaden wurde unter Wert 24 (in Fallout 4 Ausdauer) statt 27 (Gesundheit) verbucht, mit falschem Vorzeichen. Betroffen war, wer eine Figur später geladen bekam.
+- **Server, Abstürze:** zweite Anmeldung über dieselbe Verbindung, Chat vor dem Laden der Figur, sehr lange Chatnachrichten, Ablehnung durch ein Skript. Verweise auf getrennte Spieler (Einladungen, abgelehnte Besitzer) werden entfernt.
+- **Server, Rechte:** `SetTime` prüft den Absender statt der mitgeschickten Spieler-ID. Ein Gruppenleiter kann nur noch die eigene Gruppe verwalten. Einladungen laufen jetzt wirklich ab.
+- **Server, Uhrzeit:** `SetTime` rechnete Minuten falsch um, 59 Minuten ergaben die nächste Stunde.
+- **Client, Container und Türen:** Zuordnungen zum Server überlebten die Trennung und das Verlassen einer Zelle. Auf einem neu gestarteten Server konnte dadurch der falsche Behälter geändert werden.
+- **Client, Uhr:** Nach dem Wechsel auf einen neu gestarteten Server stand die Spielzeit still, bis dessen Laufzeit die des alten erreicht hatte.
+- **Client, Abstürze:** nicht mehr geladene Figuren beim Waffenstatus und bei Schüssen, fehlende Zelle, Ausrüsten von etwas, das kein Gegenstand ist.
+- **Client, Sonstiges:** Reste entfernter Figuren werden beim Trennen gelöscht. Der eigene Schwierigkeitsgrad geht nicht mehr verloren, wenn der Server seine Einstellungen ändert.
+- Gebaut, `TPTests` und Bot-Test grün. Die einzelnen Fehlerfälle haben keinen eigenen Test.
+
 ## Stand 2026-12-22: Zweite Durchsicht (im Spiel ungetestet)
 Geprüft: die durch die letzten Fixes erst aktiven Wege, der ganze `WorkshopService`, `package/Starter.cs` und `package/Tunnel.cs`. Die Durchsicht vom 2026-12-19 hatte den Bau-Sync nur zur Hälfte gelesen.
 - **Höchstwerte (betrifft v0.3.0 und v0.3.1):** `ForceActorValue(PERMANENT)` rechnete gegen den aktuellen Wert, eine verletzte Figur bekam ihren Schaden als zusätzlichen Höchstwert. Aktiv erst, seit Höchstwerte überhaupt gesendet werden. Jetzt zählt der dauerhafte Wert, der aktuelle bleibt stehen.

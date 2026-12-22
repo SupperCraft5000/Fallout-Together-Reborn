@@ -69,10 +69,8 @@ bool CalendarService::SetTime(int aHours, int aMinutes, float aScale) noexcept
 
     if (aHours >= 0 && aHours <= 23 && aMinutes >= 0 && aMinutes <= 59)
     {
-        // encode time as skyrim time
-        auto minutes = static_cast<float>(aMinutes) * 0.17f;
-        minutes = floor(minutes * 100) / 1000;
-        m_dateTime.m_timeModel.Time = static_cast<float>(aHours) + minutes;
+        // The game counts in hours
+        m_dateTime.m_timeModel.Time = static_cast<float>(aHours) + static_cast<float>(aMinutes) / 60.f;
 
         SendTimeResync();
 
@@ -113,9 +111,8 @@ void CalendarService::SendTimeResync() noexcept
 CalendarService::TTime CalendarService::GetTime() const noexcept
 {
     const auto hour = floor(m_dateTime.m_timeModel.Time);
-    const auto minutes = (m_dateTime.m_timeModel.Time - hour) / 17.f;
-
-    const auto flatMinutes = static_cast<int>(ceil((minutes * 100.f) * 10.f));
+    // The small offset keeps a time that was set to a full minute from being rounded down
+    const auto flatMinutes = static_cast<int>((m_dateTime.m_timeModel.Time - hour) * 60.f + 0.01f);
     return {static_cast<int>(hour), flatMinutes};
 }
 

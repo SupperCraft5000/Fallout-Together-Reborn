@@ -7,6 +7,10 @@ Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 - Verletzte Figuren bekamen bei den anderen einen zu hohen Höchstwert (seit v0.3.0), Modifikatoren zählten doppelt.
 - Bau-Sync: Benutzt jemand einen gebauten Stuhl, Behälter oder ein Terminal, wirkt das nicht mehr auf die Figur des anderen.
 - Starter: Passwörter mit Anführungszeichen oder Backslash am Ende, gesperrte Zwischenablage.
+- Server: Trennt sich jemand vor dem Laden, verschwindet nicht mehr die Figur eines anderen.
+- Server: Treffer änderten die Ausdauer statt der Gesundheit. Mehrere mögliche Abstürze, Rechteprüfung und Minuten bei `SetTime`.
+- Nach einem Serverneustart: falsche Behälter und stehende Spielzeit behoben.
+- Mehrere mögliche Abstürze im Spiel bei nicht mehr geladenen Figuren.
 - Steam-Tunnel: mögliches Stehenbleiben und Abbruch durch eine einzelne getrennte Verbindung.
 
 ## v0.3.1 (2026-12-19)

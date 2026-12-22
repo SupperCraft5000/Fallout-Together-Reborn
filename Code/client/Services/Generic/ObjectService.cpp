@@ -83,7 +83,11 @@ bool ShouldSyncObject(const TESObjectREFR* apObject) noexcept
 
 void ObjectService::OnDisconnected(const DisconnectedEvent&) noexcept
 {
-    // TODO(cosideci): clear object components
+    // The ids belong to this session, another server hands the same ones out for other objects
+    const auto view = m_world.view<ObjectComponent>();
+    const Vector<entt::entity> entities(view.begin(), view.end());
+    for (const entt::entity entity : entities)
+        m_world.destroy(entity);
 }
 
 void ObjectService::OnCellChange(const CellChangeEvent& acEvent) noexcept
@@ -93,6 +97,8 @@ void ObjectService::OnCellChange(const CellChangeEvent& acEvent) noexcept
 
     PlayerCharacter* pPlayer = PlayerCharacter::Get();
     TESObjectCELL* pCell = pPlayer->parentCell;
+    if (!pCell)
+        return;
 
     // Player homes should not be synced, so that chest contents,
     // which are often used as storage, are never accidentally wiped.
@@ -203,10 +209,14 @@ entt::entity ObjectService::CreateObjectEntity(const uint32_t acFormId, const ui
 {
     const auto view = m_world.view<FormIdComponent, ObjectComponent>();
 
-    auto it = std::find_if(view.begin(), view.end(), [acServerId, view](entt::entity entity) { return view.get<ObjectComponent>(entity).Id == acServerId; });
+    auto it = std::find_if(view.begin(), view.end(), [acFormId, view](entt::entity entity) { return view.get<FormIdComponent>(entity).Id == acFormId; });
 
     if (it != view.end())
+    {
+        // The server drops the objects of a cell once everyone has left it, and gives them new ids later
+        view.get<ObjectComponent>(*it).Id = acServerId;
         return *it;
+    }
 
     entt::entity entity = m_world.create();
     spdlog::info("Created object entity, server id: {:X}, form id {:X}", acServerId, acFormId);
@@ -336,6 +346,8 @@ void ObjectService::OnLockChange(const LockChangeEvent& acEvent) noexcept
     }
 
     const auto* const pObject = Cast<TESObjectREFR>(TESForm::GetById(acEvent.FormId));
+    if (!pObject)
+        return;
 
     // TODO: ft
 #if TP_SKYRIM64

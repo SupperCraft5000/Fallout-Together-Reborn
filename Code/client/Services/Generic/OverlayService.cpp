@@ -309,7 +309,12 @@ void OverlayService::OnWaitingFor3DRemoved(entt::registry& aRegistry, entt::enti
     if (!pPlayerComponent)
         return;
 
-    const auto& formIdComponent = m_world.get<FormIdComponent>(aEntity);
+    // A player waiting for its actor has no form yet
+    const auto* pFormIdComponent = m_world.try_get<FormIdComponent>(aEntity);
+    if (!pFormIdComponent)
+        return;
+
+    const auto& formIdComponent = *pFormIdComponent;
 
     Actor* pActor = Cast<Actor>(TESForm::GetById(formIdComponent.Id));
     if (!pActor)

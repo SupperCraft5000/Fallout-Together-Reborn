@@ -112,6 +112,19 @@ In `dev` since 2026-12-04, also in `main` since 2026-12-19 (v0.3.0). All targets
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-22: third review, server and client services (untested in the game)
+Read: `GameServer.cpp`, the server's services except `ScriptService`, and on the client inventory, objects, quests, player, connection, cells, combat, weather, party, calendar and map. Not read: `CharacterService` and `MagicService` on the client, overlay, input, Discord.
+- **Server, leaving before loading:** if a player had no character yet, the server removed the object with number 0, usually the first player's character.
+- **Server, hits:** damage was booked under value 24 (endurance in Fallout 4) instead of 27 (health), with the wrong sign. This affected anyone who got an actor loaded later.
+- **Server, crashes:** a second login over the same connection, chat before the character is loaded, very long chat messages, refusal by a script. References to players who left (invitations, declined owners) are removed.
+- **Server, permissions:** `SetTime` checks the sender instead of the player id in the packet. A party leader can only manage their own party. Invitations really expire now.
+- **Server, time of day:** `SetTime` converted minutes wrongly, 59 minutes ended up in the next hour.
+- **Client, containers and doors:** links to the server survived a disconnect and leaving a cell. On a restarted server this could change the wrong container.
+- **Client, clock:** after switching to a restarted server the game time stood still until that server had run as long as the old one.
+- **Client, crashes:** actors that are no longer loaded in the weapon state and in shots, a missing cell, equipping something that is not an item.
+- **Client, other:** leftovers of remote actors are cleared on disconnect. Your own difficulty is no longer lost when the server changes its settings.
+- Built, `TPTests` and bot test green. The single failure cases have no test of their own.
+
 ## Status 2026-12-22: second review (untested in the game)
 Checked: the paths that only became active through the latest fixes, all of `WorkshopService`, `package/Starter.cs` and `package/Tunnel.cs`. The review of 2026-12-19 had only read half of the settlement sync.
 - **Maximum values (affects v0.3.0 and v0.3.1):** `ForceActorValue(PERMANENT)` measured against the current value, so a wounded actor gained its damage as extra maximum. Only active since maximum values are sent at all. Now the permanent value counts and the current one stays as it is.

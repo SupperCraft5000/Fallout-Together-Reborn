@@ -643,19 +643,22 @@ void GameServer::OnDisconnection(const ConnectionId_t aConnectionId, EDisconnect
         notify.Username = pPlayer->GetUsername();
         SendToPlayers(notify);
 
-        entt::entity playerCharacter = pPlayer->GetCharacter().value_or(static_cast<entt::entity>(0));
+        entt::entity playerCharacter = pPlayer->GetCharacter().value_or(static_cast<entt::entity>(entt::null));
 
         // Cleanup all entities that we own
         auto ownerView = m_pWorld->view<OwnerComponent>();
         for (auto entity : ownerView)
         {
+            auto& ownerComponent = ownerView.get<OwnerComponent>(entity);
+            // The player is freed below, a later one can get the same address
+            std::erase(ownerComponent.InvalidOwners, pPlayer);
+
             if (entity == playerCharacter)
             {
                 m_pWorld->GetDispatcher().enqueue(CharacterRemoveEvent(World::ToInteger(entity)));
                 continue;
             }
 
-            const auto& [ownerComponent] = ownerView.get(entity);
             if (ownerComponent.GetOwner() == pPlayer)
             {
                 m_pWorld->GetDispatcher().enqueue(OwnershipTransferEvent(entity));
@@ -828,6 +831,12 @@ bool GameServer::ValidateAuthParams(ConnectionId_t aConnectionId, const UniquePt
 
 void GameServer::HandleAuthenticationRequest(const ConnectionId_t aConnectionId, const UniquePtr<AuthenticationRequest>& acRequest)
 {
+    if (m_pWorld->GetPlayerManager().GetByConnectionId(aConnectionId))
+    {
+        spdlog::warn("Connection {:x} is already authenticated, ignoring another request", aConnectionId);
+        return;
+    }
+
     const auto info = GetConnectionInfo(aConnectionId);
 
     char remoteAddress[48]{};
@@ -982,8 +991,8 @@ void GameServer::HandleAuthenticationRequest(const ConnectionId_t aConnectionId,
         if (canceled)
         {
             spdlog::info("New player {:x} has a been rejected because \"{}\".", aConnectionId, reason.c_str());
+            // This runs OnDisconnection, which removes the player
             Kick(aConnectionId);
-            m_pWorld->GetPlayerManager().Remove(pPlayer);
             return;
         }
 

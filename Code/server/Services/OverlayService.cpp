@@ -15,8 +15,6 @@
 
 #include "Game/Player.h"
 
-#include <regex>
-
 
 OverlayService::OverlayService(World& aWorld, entt::dispatcher& aDispatcher)
     : m_world(aWorld)
@@ -27,14 +25,36 @@ OverlayService::OverlayService(World& aWorld, entt::dispatcher& aDispatcher)
     m_playerHealthConnection = aDispatcher.sink<PacketEvent<RequestPlayerHealthUpdate>>().connect<&OverlayService::OnPlayerHealthUpdate>(this);
 }
 
+// Removes html tags, and the spaces between two of them. std::regex recurses for every character, a long message
+// could take the server down with it.
+static String StripTags(const String& acText) noexcept
+{
+    String result;
+    size_t position = 0;
+    while (position < acText.size())
+    {
+        const size_t cEnd = acText[position] == '<' ? acText.find('>', position + 1) : String::npos;
+        if (cEnd == String::npos || cEnd == position + 1)
+        {
+            result += acText[position++];
+            continue;
+        }
+
+        position = cEnd + 1;
+        const size_t cNext = acText.find_first_not_of(" \t\r\n", position);
+        if (cNext != String::npos && acText[cNext] == '<')
+            position = cNext;
+    }
+    return result;
+}
+
 void sendPlayerMessage(const ChatMessageType acType, const String acContent, Player* aSendingPlayer) noexcept
 {
     NotifyChatMessageBroadcast notifyMessage{};
 
-    std::regex escapeHtml{"<[^>]+>\\s+(?=<)|<[^>]+>"};
     notifyMessage.MessageType = acType;
-    notifyMessage.PlayerName = std::regex_replace(aSendingPlayer->GetUsername(), escapeHtml, "");
-    notifyMessage.ChatMessage = std::regex_replace(acContent, escapeHtml, "");
+    notifyMessage.PlayerName = StripTags(aSendingPlayer->GetUsername());
+    notifyMessage.ChatMessage = StripTags(acContent);
 
     auto character = aSendingPlayer->GetCharacter();
 
@@ -61,7 +81,11 @@ void sendPlayerMessage(const ChatMessageType acType, const String acContent, Pla
 
 void OverlayService::HandleChatMessage(const PacketEvent<SendChatMessageRequest>& acMessage) const noexcept
 {
-    auto [canceled, reason] = m_world.GetScriptService().HandleChatMessage(*acMessage.pPlayer->GetCharacter(), acMessage.Packet.ChatMessage);
+    const auto character = acMessage.pPlayer->GetCharacter();
+    if (!character)
+        return;
+
+    auto [canceled, reason] = m_world.GetScriptService().HandleChatMessage(*character, acMessage.Packet.ChatMessage);
     if (canceled)
         return;
 

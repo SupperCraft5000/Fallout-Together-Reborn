@@ -11,6 +11,16 @@
 #include <Messages/NotifyHealthChangeBroadcast.h>
 #include <Messages/NotifyDeathStateChange.h>
 
+namespace
+{
+// ActorValueInfo::kHealth of the client. In Fallout 4, 24 is endurance.
+#if defined(TP_FALLOUT)
+constexpr uint32_t kHealthId = 27;
+#else
+constexpr uint32_t kHealthId = 24;
+#endif
+}
+
 ActorValueService::ActorValueService(World& aWorld, entt::dispatcher& aDispatcher) noexcept
     : m_world(aWorld)
 {
@@ -86,8 +96,10 @@ void ActorValueService::OnHealthChangeBroadcast(const PacketEvent<RequestHealthC
     if (it != actorValuesView.end())
     {
         auto& actorValuesComponent = actorValuesView.get<ActorValuesComponent>(*it);
-        auto currentHealth = actorValuesComponent.CurrentActorValues.ActorValuesList[24];
-        actorValuesComponent.CurrentActorValues.ActorValuesList[24] = currentHealth - message.DeltaHealth;
+        auto& values = actorValuesComponent.CurrentActorValues.ActorValuesList;
+        // Damage comes as a negative delta
+        if (const auto healthIt = values.find(kHealthId); healthIt != values.end())
+            healthIt.value() += message.DeltaHealth;
     }
 
     NotifyHealthChangeBroadcast notify;
