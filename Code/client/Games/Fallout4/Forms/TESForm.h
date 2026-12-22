@@ -4,6 +4,7 @@
 
 enum class FormType : uint8_t
 {
+    Activator = 27,
     Armor = 29,
     Book = 30,
     Container = 31,

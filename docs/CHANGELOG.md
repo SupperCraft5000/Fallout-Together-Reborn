@@ -1,5 +1,14 @@
 # Änderungen
 
+## Unveröffentlicht
+Noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
+
+### Behoben
+- Verletzte Figuren bekamen bei den anderen einen zu hohen Höchstwert (seit v0.3.0), Modifikatoren zählten doppelt.
+- Bau-Sync: Benutzt jemand einen gebauten Stuhl, Behälter oder ein Terminal, wirkt das nicht mehr auf die Figur des anderen.
+- Starter: Passwörter mit Anführungszeichen oder Backslash am Ende, gesperrte Zwischenablage.
+- Steam-Tunnel: mögliches Stehenbleiben und Abbruch durch eine einzelne getrennte Verbindung.
+
 ## v0.3.1 (2026-12-19)
 Vorabversion, noch nicht im Spiel getestet, siehe [STATUS.md](STATUS.md).
 

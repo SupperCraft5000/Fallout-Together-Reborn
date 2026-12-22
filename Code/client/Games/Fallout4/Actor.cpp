@@ -173,14 +173,31 @@ Inventory Actor::GetEquipment() const noexcept
 void Actor::SetActorValue(uint32_t aId, float aValue) noexcept
 {
     ActorValueInfo* pActorValueInfo = GetActorValueInfo(aId);
-    actorValueOwner.SetValue(pActorValueInfo, aValue);
+    if (!pActorValueInfo)
+        return;
+
+    // The engine sets the base value here, so leave room for the modifiers on top of it
+    const float cModifiers = actorValueOwner.GetValue(pActorValueInfo) - actorValueOwner.GetBaseValue(pActorValueInfo);
+    actorValueOwner.SetValue(pActorValueInfo, aValue - cModifiers);
 }
 
 void Actor::ForceActorValue(ActorValueOwner::ForceMode aMode, uint32_t aId, float aValue) noexcept
 {
-    const float current = GetActorValue(aId);
     ActorValueInfo* pActorValueInfo = GetActorValueInfo(aId);
-    actorValueOwner.ForceCurrent(aMode, pActorValueInfo, aValue - current);
+    if (!pActorValueInfo)
+        return;
+
+    const float cCurrent = actorValueOwner.GetValue(pActorValueInfo);
+    if (aMode != ActorValueOwner::ForceMode::PERMANENT)
+    {
+        actorValueOwner.ForceCurrent(aMode, pActorValueInfo, aValue - cCurrent);
+        return;
+    }
+
+    // The maximum is the permanent value. Measured against the current one, a wounded actor would gain its damage as
+    // extra maximum. The permanent modifier moves the current value too, so put that back afterwards.
+    actorValueOwner.ForceCurrent(aMode, pActorValueInfo, aValue - actorValueOwner.GetMaxValue(pActorValueInfo));
+    actorValueOwner.ForceCurrent(ActorValueOwner::ForceMode::DAMAGE, pActorValueInfo, cCurrent - actorValueOwner.GetValue(pActorValueInfo));
 }
 
 void Actor::SetActorValues(const ActorValues& acActorValues) noexcept
@@ -188,13 +205,19 @@ void Actor::SetActorValues(const ActorValues& acActorValues) noexcept
     for (auto& value : acActorValues.ActorMaxValuesList)
     {
         ActorValueInfo* pActorValueInfo = GetActorValueInfo(value.first);
-        float current = actorValueOwner.GetValue(pActorValueInfo);
-        actorValueOwner.ForceCurrent(ActorValueOwner::ForceMode::PERMANENT, pActorValueInfo, value.second - current);
+        if (!pActorValueInfo)
+            continue;
+
+        const float cMax = actorValueOwner.GetMaxValue(pActorValueInfo);
+        actorValueOwner.ForceCurrent(ActorValueOwner::ForceMode::PERMANENT, pActorValueInfo, value.second - cMax);
     }
 
     for (auto& value : acActorValues.ActorValuesList)
     {
         ActorValueInfo* pActorValueInfo = GetActorValueInfo(value.first);
+        if (!pActorValueInfo)
+            continue;
+
         if (value.first == ActorValueInfo::kRads || value.first == ActorValueInfo::kRadHealthMax)
             actorValueOwner.SetValue(pActorValueInfo, value.second);
         float current = actorValueOwner.GetValue(pActorValueInfo);

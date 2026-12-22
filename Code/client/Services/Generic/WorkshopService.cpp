@@ -98,6 +98,17 @@ bool IsWire(const TESObjectREFR* apRefr) noexcept
     return apRefr && apRefr->baseForm && static_cast<uint8_t>(apRefr->baseForm->formType) == kBendableSplineFormType;
 }
 
+// The other side repeats an activation with its own player, so only things that change the object itself may go over.
+// A chair, container or terminal would seat the other player or open a menu for them.
+bool IsSwitchable(const TESObjectREFR* apRefr) noexcept
+{
+    if (!apRefr || !apRefr->baseForm)
+        return false;
+
+    const auto cType = static_cast<FormType>(apRefr->baseForm->formType);
+    return cType == FormType::Activator || cType == FormType::Door;
+}
+
 ExtraPowerLinks* GetPowerLinks(const TESObjectREFR* apRefr) noexcept
 {
     if (!apRefr || !apRefr->extraData)
@@ -451,7 +462,13 @@ void WorkshopService::OnUpdate(const UpdateEvent& acEvent) noexcept
 {
     SendLocalChanges();
 
-    if (m_transport.IsOnline())
+    if (!m_transport.IsOnline())
+    {
+        // Same as for the other events, what happened offline is not sent later
+        std::scoped_lock lock(s_eventLock);
+        s_wireEvents.clear();
+    }
+    else
     {
         ApplyPendingChanges();
         CheckLocalWires(acEvent.Delta);
@@ -492,7 +509,7 @@ void WorkshopService::OnActivate(const ActivateEvent& acEvent) noexcept
         return;
     }
 
-    if (acEvent.pActivator != PlayerCharacter::Get() || !pObject->baseForm)
+    if (acEvent.pActivator != PlayerCharacter::Get() || !IsSwitchable(pObject))
         return;
 
     const auto localItor = m_localToKey.find(pObject->formID);
@@ -715,6 +732,9 @@ void WorkshopService::ApplyChange(const WorkshopChange& acChange, TESObjectREFR*
 
     if (acChange.Kind == WorkshopChange::kActivated)
     {
+        if (!IsSwitchable(pObject))
+            return;
+
         Arm(m_remoteActivations, pObject->formID, kRemoteActivationSeconds);
         pObject->Activate(PlayerCharacter::Get(), nullptr, 1, 0, 0, 0);
         spdlog::info("Workshop sync: activated {:X}", pObject->formID);
@@ -737,6 +757,10 @@ void WorkshopService::ApplyChange(const WorkshopChange& acChange, TESObjectREFR*
         if (isTemporary)
             pObject->Delete();
     }
+
+    // Temporary ids get reused
+    m_wires.erase(formId);
+    std::erase(m_sharedObjects, formId);
 
     spdlog::info("Workshop sync: removed {:X}", formId);
 

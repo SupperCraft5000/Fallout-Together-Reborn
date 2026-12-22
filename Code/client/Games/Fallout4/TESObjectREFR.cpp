@@ -240,6 +240,10 @@ ActorValueInfo* TESObjectREFR::GetActorValueInfo(uint32_t aId) const noexcept
 
     POINTER_FALLOUT4(TGetActorValueInfoArray, s_getActorValueInfoArray, 405390);
 
+    // Ids also come from the network
+    if (aId >= ActorValueInfo::kActorValueCount)
+        return nullptr;
+
     ActorValueInfo** actorValueInfoArray = s_getActorValueInfoArray.Get()();
 
     return actorValueInfoArray[aId];

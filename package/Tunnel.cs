@@ -260,7 +260,8 @@ sealed class TunnelCore
                 break;
 
             case FrameData:
-                if (stream != null)
+                // Nach dem Schließen leert niemand mehr die Warteschlange, der Eintrag bliebe für immer
+                if (stream != null && !stream.LocalClosed)
                 {
                     var data = new byte[aData.Length - FrameHeader];
                     Buffer.BlockCopy(aData, FrameHeader, data, 0, data.Length);
@@ -295,7 +296,10 @@ sealed class TunnelCore
             if (drained && (stream.RemoteClosed || stream.LocalClosed))
             {
                 if (stream.RemoteClosed && !stream.LocalClosed)
-                    stream.Socket.Shutdown(SocketShutdown.Both);
+                {
+                    // Ist die Gegenstelle schon weg, darf das nicht den ganzen Tunnel beenden
+                    try { stream.Socket.Shutdown(SocketShutdown.Both); } catch (SocketException) { }
+                }
                 stream.Socket.Close();
                 m_finished.Add(pair.Key);
             }

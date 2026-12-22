@@ -386,6 +386,8 @@ static class SaveShare
                         while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
                         {
                             file.Write(buffer, 0, read);
+                            if (file.Length > size)
+                                throw new IOException("Der Host hat mehr Daten gesendet als angekündigt.");
                             aProgress(file.Length, size);
                         }
                         if (file.Length != size)
@@ -973,7 +975,11 @@ sealed class MainForm : Form
                 {
                     Step("tunnel", "Verbinde mit dem Steam-Netz.");
                     var ownId = StartTunnel(aGame, "0")[1];
-                    Ui(delegate { Clipboard.SetText(ownId); });
+                    Ui(delegate
+                    {
+                        // Ein anderes Programm kann die Zwischenablage gerade sperren
+                        try { Clipboard.SetText(ownId); } catch (ExternalException) { }
+                    });
                     Detail("Deine Steam-ID steht in der Zwischenablage, gib sie deinem Mitspieler: " + ownId);
                 }
                 if (aShared != null)
@@ -1153,12 +1159,18 @@ sealed class MainForm : Form
         Thread.Sleep(3000);
     }
 
+    // Anführungszeichen und Backslashes nach den Windows-Regeln, sonst zerlegt ein solches Passwort die Befehlszeile
+    static string Quote(string aText)
+    {
+        return "\"" + Regex.Replace(Regex.Replace(aText, "(\\\\*)\"", "$1$1\\\""), "(\\\\+)$", "$1$1") + "\"";
+    }
+
     void StartServer(string aDir, string aPassword)
     {
         var run = Path.Combine(aDir, "server-run");
         Directory.CreateDirectory(run);
         var info = new ProcessStartInfo(Path.Combine(aDir, "FalloutTogetherServer.exe"),
-            "--GameServer:uPort=" + Program.DefaultPort + (aPassword.Length > 0 ? " \"--GameServer:sPassword=" + aPassword + "\"" : "") + " --bConsole=false");
+            "--GameServer:uPort=" + Program.DefaultPort + (aPassword.Length > 0 ? " " + Quote("--GameServer:sPassword=" + aPassword) : "") + " --bConsole=false");
         info.UseShellExecute = false;
         info.CreateNoWindow = true;
         info.WorkingDirectory = run;
@@ -1177,17 +1189,26 @@ sealed class MainForm : Form
         m_tunnel = Process.Start(info);
 
         // Steam schreibt selbst auf die Ausgabe, darum bis zur eigenen Meldung lesen
+        // und danach weiter leeren, sonst bleibt der Tunnel bei voller Ausgabe stehen
         string line = null;
         var tunnel = m_tunnel;
-        var reader = new Thread(() =>
+        var answered = new ManualResetEvent(false);
+        new Thread(() =>
         {
-            do
+            try
             {
-                line = tunnel.StandardOutput.ReadLine();
-            } while (line != null && !line.StartsWith("READY ") && !line.StartsWith("ERROR "));
-        }) { IsBackground = true };
-        reader.Start();
-        if (!reader.Join(45000))
+                string text;
+                while ((text = tunnel.StandardOutput.ReadLine()) != null)
+                    if (line == null && (text.StartsWith("READY ") || text.StartsWith("ERROR ")))
+                    {
+                        line = text;
+                        answered.Set();
+                    }
+            }
+            catch (IOException) { }
+            answered.Set();
+        }) { IsBackground = true }.Start();
+        if (!answered.WaitOne(45000))
             throw new IOException("Das Steam-Netz antwortet nicht.");
         if (line == null || !line.StartsWith("READY "))
             throw new IOException(line != null && line.StartsWith("ERROR ") ? line.Substring(6) : "Der Steam-Tunnel ist nicht gestartet, siehe tunnel.log.");

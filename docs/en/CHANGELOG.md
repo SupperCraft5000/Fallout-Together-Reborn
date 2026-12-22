@@ -1,5 +1,14 @@
 # Changes
 
+## Unreleased
+Not tested in the game yet, see [STATUS.md](STATUS.md).
+
+### Fixed
+- Wounded actors got too high a maximum for the other players (since v0.3.0), modifiers counted twice.
+- Settlement sync: using a built chair, container or terminal no longer acts on the other player's character.
+- Starter: passwords with quotes or a trailing backslash, locked clipboard.
+- Steam tunnel: possible stall, and one lost connection ending the whole tunnel.
+
 ## v0.3.1 (2026-12-19)
 Pre-release, not tested in the game yet, see [STATUS.md](STATUS.md).
 

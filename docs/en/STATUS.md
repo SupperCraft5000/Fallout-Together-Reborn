@@ -112,6 +112,16 @@ In `dev` since 2026-12-04, also in `main` since 2026-12-19 (v0.3.0). All targets
 - **Server:** `--generate-config` writes `STServer.ini`; separate client logs for concurrent instances.
 - To check in the game: female character, workshop and switches, NPC ownership transfer, equipment, animations, stutter of remote characters, long session.
 
+## Status 2026-12-22: second review (untested in the game)
+Checked: the paths that only became active through the latest fixes, all of `WorkshopService`, `package/Starter.cs` and `package/Tunnel.cs`. The review of 2026-12-19 had only read half of the settlement sync.
+- **Maximum values (affects v0.3.0 and v0.3.1):** `ForceActorValue(PERMANENT)` measured against the current value, so a wounded actor gained its damage as extra maximum. Only active since maximum values are sent at all. Now the permanent value counts and the current one stays as it is.
+- **Current values:** the engine's `SetActorValue` sets the base value. Existing modifiers (damage included) counted twice because of that, now they are taken out. Unknown value ids from the network are dropped.
+- **Settlement sync:** the other side repeats an activation with its own player. Chairs, containers and terminals would have seated that player or opened a menu, so only activators and doors go over the network now. Removed objects also leave `m_sharedObjects` and `m_wires`, wires strung offline are no longer sent later.
+- **Factions:** an actor that is not loaded no longer stops the processing of the others.
+- **Starter:** passwords with `"` or a trailing `\` broke the server's command line. A locked clipboard no longer raises an error. Receiving a save stops when more data arrives than announced.
+- **Steam tunnel:** its output keeps being drained, otherwise the tunnel could stall on a full buffer. A connection that is already gone no longer ends the whole tunnel.
+- Built, `TPTests` and bot test green. The client parts and the tunnel need a game test.
+
 ## Status 2026-12-19: server start messages fixed
 - **`mi_free: pointer does not point to a valid heap space`** on every start: the runner exe and `FTServer.dll` each have their own mimalloc instance. `World::World` appended the admin sink to the sink list of the logger from the exe; when the list grew, the DLL freed the exe's memory. Found with a temporary `mi_register_error` handler printing a stack trace. Now the DLL builds its own default logger from the same sinks plus the admin sink. Messages of the runner exe itself no longer reach the admin sink. stderr stays empty, also on hard termination.
 - **`Sentry init failed`:** without a DSN the crashpad backend does not start at all, so nothing was recorded. Sentry now only runs when `SENTRY_DSN` is set. The client still writes its own dumps (`client/CrashHandler.cpp`).

@@ -112,6 +112,16 @@ Seit 2026-12-04 in `dev`, seit 2026-12-19 auch in `main` (v0.3.0). Alle Ziele ge
 - **Server:** `--generate-config` erzeugt `STServer.ini`; getrennte Client-Logs bei mehreren Instanzen.
 - Im Spiel zu prüfen: weibliche Figur, Werkstatt und Schalter, NPC-Besitzwechsel, Ausrüstung, Animationen, Ruckeln fremder Figuren, lange Sitzung.
 
+## Stand 2026-12-22: Zweite Durchsicht (im Spiel ungetestet)
+Geprüft: die durch die letzten Fixes erst aktiven Wege, der ganze `WorkshopService`, `package/Starter.cs` und `package/Tunnel.cs`. Die Durchsicht vom 2026-12-19 hatte den Bau-Sync nur zur Hälfte gelesen.
+- **Höchstwerte (betrifft v0.3.0 und v0.3.1):** `ForceActorValue(PERMANENT)` rechnete gegen den aktuellen Wert, eine verletzte Figur bekam ihren Schaden als zusätzlichen Höchstwert. Aktiv erst, seit Höchstwerte überhaupt gesendet werden. Jetzt zählt der dauerhafte Wert, der aktuelle bleibt stehen.
+- **Aktuelle Werte:** `SetActorValue` setzt in der Engine den Grundwert. Vorhandene Modifikatoren (auch Schaden) zählten dadurch doppelt, jetzt werden sie herausgerechnet. Unbekannte Wert-IDs aus dem Netz werden verworfen.
+- **Bau-Sync:** Die Gegenseite wiederholt eine Betätigung mit der eigenen Figur. Stühle, Behälter und Terminals hätten sie hingesetzt oder ein Menü geöffnet, deshalb gehen nur noch Activator und Türen über das Netz. Entfernte Objekte verschwinden auch aus `m_sharedObjects` und `m_wires`, offline verlegte Kabel werden nicht mehr nachträglich gesendet.
+- **Fraktionen:** Eine nicht geladene Figur bricht die Verarbeitung der übrigen nicht mehr ab.
+- **Starter:** Passwörter mit `"` oder `\` am Ende zerlegten die Befehlszeile des Servers. Eine gesperrte Zwischenablage meldet keinen Fehler mehr. Der Spielstand-Empfang bricht ab, wenn mehr kommt als angekündigt.
+- **Steam-Tunnel:** Die Ausgabe wird weiter geleert, sonst konnte der Tunnel bei vollem Puffer stehen bleiben. Eine schon getrennte Verbindung beendet nicht mehr den ganzen Tunnel.
+- Gebaut, `TPTests` und Bot-Test grün. Client-Teile und Tunnel brauchen einen Spieltest.
+
 ## Stand 2026-12-19: Server-Meldungen beim Start behoben
 - **`mi_free: pointer does not point to a valid heap space`** bei jedem Start: Runner-exe und `FTServer.dll` haben je eine eigene mimalloc-Instanz. `World::World` hängte den Admin-Sink an die Sink-Liste des Loggers aus der exe; beim Vergrößern gab die DLL den Speicher der exe frei. Gefunden mit einem vorübergehenden `mi_register_error`-Handler samt Stacktrace. Jetzt baut die DLL einen eigenen Standard-Logger aus denselben Sinks plus Admin-Sink. Meldungen der Runner-exe selbst erreichen den Admin-Sink nicht mehr. stderr bleibt leer, auch beim harten Beenden.
 - **`Sentry init failed`:** Ohne DSN startet das Crashpad-Backend gar nicht, es wurde also nichts aufgezeichnet. Sentry läuft jetzt nur, wenn `SENTRY_DSN` gesetzt ist. Der Client schreibt seine Dumps weiter selbst (`client/CrashHandler.cpp`).
